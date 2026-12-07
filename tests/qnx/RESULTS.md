@@ -115,3 +115,20 @@ under load (21.9%) is within the run-to-run spread seen on A (12-16% unloaded ac
 
 Decision 2026-12-07 (owner): wait=1 stays (decide only after a reading captured at/after the transcript, ~1.1 s).
 All results above were measured with it. limits.lock's comment "needs the owner's yes" is left as is to keep its sha.
+
+# Dec 7 spikes (Mac only, no VM)
+
+**With/without pair** (`tools/replay/score.py`, NAIVE line), held-out B on QNX: a naive gate ("is the newest
+reading FORWARD when the transcript arrives?") on the same logs wrongly allows 18 of 62 should-decline requests
+unloaded (21 of 64 with priorities + load); the gate allows 0 of 62 (0 of 64). Naive false declines 7.8% vs 18.7%.
+
+**Identical frames:** 0 identical neighbouring frames among the sampled frames of A, B and C (B's raw 30 fps video
+has 4 repeats in 11,149). A "frozen picture" rule on bit-identical consecutive frames cannot touch the scored sessions.
+
+**DrivFace (UCI, outside labels)**, protocol fixed in advance (`tools/drivface/run.py` docstring), Mac run with
+MediaPipe 0.10.30, `limits.lock` 1d5a6860…: 12 of 60 look-away frames called FORWARD (47 AWAY/CLOSED, 1 UNKNOWN);
+1 of 11 look-away runs allowed a command; 525 of 546 frontal frames called FORWARD (96%). Target was 0 and 0: missed.
+Per protocol the result stands and is reported as is; the lead number becomes the with/without pair.
+Why (diagnosis after the run, nothing changed): MediaPipe measures DrivFace's labelled 30-45 deg turns as small as
+5-30 deg (looking-right) and 20-34 deg raw (looking-left), so after the per-driver pose offset 8 looking-left and 4
+looking-right frames fall inside our FORWARD band. Per-frame numbers: `tools/drivface/result-mac.csv`.

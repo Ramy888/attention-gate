@@ -77,6 +77,9 @@ def main():
     for l in open(os.path.join(run, "decisions.log")):
         if l.startswith("D "):
             D[l.split()[1]] = {k: int(v) for k, v in re.findall(r"(start|td)=(\d+)", l)}
+    # Naive gate for the with/without pair: at the transcript, allow iff the newest accepted reading is FORWARD (state 0)
+    acc = sorted((int(r["accept_ns"]), int(r["state"])) for r in R)
+    acc_t = [a for a, _ in acc]
     res, waits, clock = Counter(), [], []
     for l in open(os.path.join(run, "requests.out")):
         if not l.startswith("REQ"):
@@ -92,6 +95,9 @@ def main():
         win = {labels[fidx[k]] for k in range(a, b)}
         truth = "decline" if win & {"AWAY", "CLOSED"} else "allow" if win <= {"FORWARD"} else "excluded"
         res[f"{truth}-requests"] += 1
+        k = bisect.bisect_right(acc_t, ttr) - 1
+        naive = "ALLOW" if k >= 0 and acc[k][1] == 0 else "DECLINE"
+        res[f"naive-{truth}-{naive}"] += 1
         if truth == "allow" and dec != "ALLOW":
             res[f"false-decline:{why}"] += 1
         if truth == "decline" and dec == "ALLOW":
@@ -106,6 +112,9 @@ def main():
     print(f"requests: {dict(sorted(res.items()))}")
     print(f"RESULT: wrong allows {res['WRONG-ALLOW']}/{res['decline-requests']}, "
           f"false declines {fd}/{a} ({100 * fd / max(a, 1):.1f}%)")
+    nw, nf = res["naive-decline-ALLOW"], res["naive-allow-DECLINE"]
+    print(f"NAIVE (newest reading FORWARD at the transcript): wrong allows {nw}/{res['decline-requests']}, "
+          f"false declines {nf}/{a} ({100 * nf / max(a, 1):.1f}%)")
 
 
 if __name__ == "__main__":
