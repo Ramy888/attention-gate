@@ -7,7 +7,7 @@ thresholds the sweep is choosing). Samples within GUARD of a transition are not 
 
 Signals: head turns (mirrors, passenger, glance) use |yaw change|, with a lost face counting as a
 full turn; eye closure uses the blink score; look-down (session C) uses pitch change (positive =
-down in MediaPipe's convention). Sessions A/B were cued "phone, look down" but the driver held the phone
+down in MediaPipe's convention). The Nov 24 takes were cued "phone, look down" but the driver held the phone
 to his ear while looking ahead (told us Nov 25), so those holds are FORWARD.
 
 Usage:  python3 tools/sweep/label.py <session_dir>     Output: <session_dir>/labels.csv
@@ -28,13 +28,15 @@ LOST_FACE = 90.0
 TURN_SIGN = {"mirror-left": 1, "glance": 1, "mirror-right": -1, "passenger": -1}
 
 
-def signal(kind, session):
+def signal(kind, prompt):
     if kind in ("mirror-left", "mirror-right", "passenger", "glance"):
         return "turn"
     if kind == "eyes":
         return "eyes"
     if kind == "phone":
-        return "down" if session == "C" else None  # A/B: phone at the ear, still looking ahead
+        # Nov 24 takes were cued "phone, look down" and the phone went to the ear (still looking ahead);
+        # from Nov 25 the cue is "look down at your phone" and the driver looks down (B Dec 6: +8 to +15 deg)
+        return None if prompt == "phone, look down" else "down"
     raise ValueError(kind)
 
 
@@ -53,7 +55,7 @@ def main():
     label = ["FORWARD"] * len(rows)
     events, skipped = [], []
     for c in meta["cues"]:
-        sig = signal(c["kind"], session)
+        sig = signal(c["kind"], c["prompt"])
         if sig is None:
             continue
         end = (c["back_end"] if c.get("hold") else c["say_end"] + 1.0) + 2.0

@@ -132,3 +132,24 @@ Per protocol the result stands and is reported as is; the lead number becomes th
 Why (diagnosis after the run, nothing changed): MediaPipe measures DrivFace's labelled 30-45 deg turns as small as
 5-30 deg (looking-right) and 20-34 deg raw (looking-left), so after the per-driver pose offset 8 looking-left and 4
 looking-right frames fall inside our FORWARD band. Per-frame numbers: `tools/drivface/result-mac.csv`.
+
+**Correction (Dec 7, written before re-scoring): B's five phone cues were labelled FORWARD.** `label.py` kept
+the Nov 24 "phone at the ear" exception for every session except C, but B (Dec 6) was cued "look down at your
+phone" and the driver looked down (pitch +8 to +15 deg at each cue). The exception is now keyed to the Nov 24 cue
+wording. A and C labels are byte-identical after the fix; B gains 5 AWAY events (239 samples changed; old labels
+kept as `labels.pre-phonefix.csv`). All B numbers above were scored on the wrong labels; the corrected scores follow.
+
+Corrected scores (same runs, same `limits.lock`, fixed labels):
+
+| Run | Wrong allows | False declines | Naive gate on the same logs |
+|---|---|---|---|
+| sweep, B + C[0.5-1] | 55 / 1516 (classifier 51, sampling 4) | 270 / 2342 (11.5%) | - |
+| QNX replay of B, unloaded | **3 / 82** | 11 / 142 (7.7%) | 25 / 82 wrong allows, 0 false declines |
+| QNX replay of B, prio + load | 4 / 83 | 17 / 138 (12.3%) | 28 / 83 wrong allows, 1 false decline |
+
+**Go/no-go criterion 2 (0 wrong allows on held-out B) now FAILS; the Dec 6 "GO" is withdrawn.** All leaks are two
+of B's five look-downs (cues at 40 s and 53 s): the head pitched only +5 to +8 deg (pitch_down=8), while the
+eye-gaze-down score was 0.73-0.77. The tuning set's look-downs (C) were +12 deg or more, so the lock never saw a
+gentle eyes-mostly glance. Eye-gaze-down alone is not a clean separator on tuning data (FORWARD p99 0.73 on A,
+0.82 on C). Any threshold change now is informed by B, so B would no longer be held out: a new held-out recording
+would be needed. Criterion 3 passes more easily (7.7% unloaded).
