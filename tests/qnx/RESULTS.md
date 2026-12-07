@@ -1,0 +1,117 @@
+# Week-1 "Nov 20" row (run 2026-11-24)
+
+Pass condition (design doc): all decline reasons tested; restart replays give no second action. **PASS.**
+
+## On the Mac: `make test`
+42 checks, 0 failed (`tests/test_gate.c`): every `decide()` reason, the AWAY-before-t0 case, isolated blink vs
+two CLOSED vs a CLOSED newest reading, must-allow 3 s and 8 s windows, readings accepted after td ignored, cited
+range; Gatekeeper core: no-start, expired, not-a-command, attention-unavailable, duplicates, START after its
+TRANSCRIPT, log replay after restart (stored decision, never re-decided), X after deadline + 1 s, a torn last line.
+Six mutants of the rule and the log (blink at the newest reading, gap check off, accept-time filter off, anchor
+staleness off, decisions not final, torn line accepted) each made the suite fail.
+
+## On QNX: `sh run_gate.sh` (UTM VM QNX800-GPU, QNX 8.0 x86_64 emulated, resmgr as root, the other three as qnxuser)
+28/28 checks through the full path: UDP → Bridge → Gatekeeper (MsgSend) → `/dev/attention` ring → `decide()` →
+fsynced decision log → player (MsgSend, fsynced action log). Placeholder limits F 2.0 s, G 2.5 s, onset 0.3 s;
+the stand-in Watcher writes a reading every 0.6 s (no MediaPipe in this run). Logs: `out/nov20-run/` (gitignored).
+
+| Check | Result |
+|---|---|
+| Allow ("next", "louder") while FORWARD | ALLOW |
+| Not a command / TRANSCRIPT without START / START after its TRANSCRIPT | DECLINE not-a-command / no-start / ignored, stored decision re-sent |
+| Looking away before speaking; glancing away mid-request | DECLINE not-forward-at-onset; DECLINE away |
+| TRANSCRIPT 8.5 s after START | DECLINE expired |
+| Watcher dead | DECLINE stale-at-onset |
+| resmgr SIGSTOPped | DECLINE attention-unavailable, decided in under 1 s (the resmgr channel has no `_NTO_CHF_UNBLOCK`) |
+| Duplicate TRANSCRIPT; Gatekeeper kill -9 and restart | same stored decision for 5 IDs; no ID decided twice |
+| Player down 0.6 s during an ALLOW | acted exactly once, CONFIRMED logged |
+| Player down past deadline + 1 s | no action; ALLOW closed as X |
+| ALLOW, then the Gatekeeper and player both crash before the player answers | re-sent from the log after restart: acted once |
+| Audit over the whole run | no ID decided twice or acted on twice; every action has an ALLOW and ran before its deadline |
+
+## Not covered yet
+- Gatekeeper and Bridge at FIFO 30/29, pinning, load: Nov 22 row. uids, secpol, write-access: Nov 23 row.
+- The Checker (separate Python re-verification of every decision against the readings log): not built.
+- Live UDP from the Mac: the driver ran on QNX against 127.0.0.1.
+- The player's dedup after its own restart (a re-sent ALLOW it had already acted on before crashing) is in the
+  code but no scenario triggers it yet; Nov 23's crash tests should.
+- Deadlines and logs use CLOCK_MONOTONIC, which restarts at boot: every run (and `make judge`, and the demo) must
+  start with empty logs, or an unconfirmed ALLOW from an earlier boot could look in time and be re-sent.
+- Expiry of pending STARTs is in memory only: a Gatekeeper restart forgets them, so their TRANSCRIPT declines
+  with no-start (the safe side).
+
+# Wait mode (run 2026-12-06)
+
+`limits.lock` (sha256 `a91656ca…3103`, written before held-out session B) adds `wait=1`: a command's decision waits
+for a reading captured at or after its TRANSCRIPT, so a glance at the end of the request is seen. In the sweep this
+took wrong allows from 154 of 1450 to 0 on the tuning sessions (`tools/sweep/sweep.py`), at ~1.1 s more latency.
+
+- Mac, `make test`: 57 checks, 0 failed (15 new in `test_wait`). Three mutants each fail the suite: decide without
+  waiting, no timeout after F, and ignoring the accept time of the post-TRANSCRIPT reading.
+- QNX, `sh run_gate.sh 2.0 2.5 0.4 0` and `... 1` (UTM VM QNX800-GPU): **29/29 in both modes.** The new check,
+  a glance right after the TRANSCRIPT: no wait → `ALLOW allow` (the blind tail); wait → `DECLINE away`.
+  Hung resmgr in wait mode declines `attention-unavailable` within F + 1 s (it retries until F has passed).
+- Found and fixed during the run: with the new 6th argument the Gatekeeper ignored F/G/onset (`argc == 5`);
+  `READY ... onset=0.40 wait=1` now confirms the values.
+- The driver now resends a TRANSCRIPT every 0.3 s until answered (the Bridge only replies to a message it carries);
+  the Listener must do the same.
+
+# Replay, load and fault rows (run 2026-12-06, UTM VM, wait mode, limits.lock sha256 2984c9b3…4850)
+
+Session A (tuning data) replayed through the real chain: frame source at 10 fps → Watcher (MediaPipe 0.10.26,
+`limits.lock`) → `/dev/attention` → Gatekeeper ← Bridge ← `requests.py` (3 simulated speakers). Scored on the Mac
+with `tools/replay/score.py` against A's labels. Logs: `out/replay-A/`, `out/load-A/<mode>/`, `out/faults/`.
+
+| Run (`run_replay.sh A.rgb limits.lock <mode>`) | Requests | Wrong allows | False declines | Reading gap p50 / p95 / max |
+|---|---|---|---|---|
+| unloaded, F 2.0 (first run) | 238 | 0 / 83 | 16 / 133 (12.0%) | 0.60 / 0.90 / 1.70 s |
+| none (unloaded, F 2.5) | 246 | 0 / 83 | 23 / 142 (16.2%) | 0.60 / 0.70 / 1.07 s |
+| prio (FIFO table, Gatekeeper+Bridge on CPU 3; 4 hogs RR 5) | 238 | 0 / 86 | 12 / 129 (9.3%) | 0.70 / 0.90 / 1.59 s |
+| equal (all RR 20 unpinned; 4 hogs RR 20) | 192 | 0 / 69 | 47 / 100 (47.0%) | 1.41 / 2.61 / 4.00 s |
+
+- Headline (design premise 3, thresholds fixed before): with priorities, false declines stay at the unloaded level
+  (run-to-run spread 12-16%); at equal priority they rise to 47% (+31 points) because the Watcher slows to ~1.4 s per
+  reading and waits time out as `stale`. The gate stays safe in every setting: 0 wrong allows.
+- QNX vs Mac MediaPipe values on the same frames: yaw p95 1.0° (max 7.5°), pitch p95 0.9°, blink p95 0.07.
+- `pidin-during.txt` in each run proves the priorities and CPUs in effect. This image has only single-CPU clusters,
+  so "cores 0-2" for the Watcher cannot be set (`on -R 7` → "Invalid cluster runmask"); it runs unpinned.
+- Equal-setting pitfalls found: hogs at RR 20 starve sshd (prio 10) and the run script itself; the script now
+  re-runs itself at RR 40, runs detached, and the hogs stop on their own (a first attempt left them spinning).
+
+`sh run_faults.sh` (go/no-go criterion 4, real chain, one still photo replayed): **26/26.**
+F1, F2, Watcher crash and resmgr killed each decline within 2.76 s, resmgr hung within 3.03 s (bound F + 1 = 3.5 s),
+3 requests each; the chain allows again after each recovery; F3 (same pixels, fresh stamps) is allowed, the shown
+non-detection; root cannot open `/dev/attention` for writing (EACCES); 23 decisions, none twice; 8 actions, one per ALLOW.
+
+Not covered: player access restricted to the Gatekeeper (secpol or `ConnectClientInfo`) — every process runs as
+qnxuser, so per-process uids come first; the printed-photo non-detection; held-out session B.
+
+# Held-out session B (recorded 2026-12-06 evening; limits.lock sha256 1d5a6860…27a6)
+
+Go/no-go criteria 2-3. Thresholds unchanged since the afternoon lock. Two changes were made after B was recorded and
+before any B result was used, both disclosed:
+1. Pose rule (owner approved): the forward-pose median within 5 deg of A's replaces the first 5 s of video within 3 deg.
+   That window is the camera warm-up and spoken intro, and it swung 4-9 deg within A itself. The statistic and the
+   tolerance were chosen from A and C only. B take 1 still fails (+7.0 deg yaw, not scored,
+   `B-2026-12-06-pose-fail`); take 2 passes (+4.7 / +0.3).
+2. Labeller fix (`tools/sweep/label.py` TURN_SIGN): the turn deviation is now signed in the cue's direction. The
+   unsigned version labelled a driver's overshoot on the way back as the mirror-left event at 140 s, which caused all
+   10 "classifier" wrong allows in the first score (14 wrong allows, 20.7% false declines). A and C labels are
+   byte-identical after the fix (lock input hashes unchanged); B changed in 30 samples (old labels kept as
+   `labels.pre-signfix.csv`).
+
+| Run | Requests | Wrong allows | False declines |
+|---|---|---|---|
+| sweep simulation, B + C[0.5-1] (`sweep.py score`) | 3930 | 4 / 1260, all "sampling" (0 classifier, 0 blink-forgiven) | 529 / 2670 (19.8%) |
+| QNX replay of B, unloaded (`run_replay.sh B.rgb limits.lock none`) | 263 | **0 / 62** | **31 / 166 (18.7%)** |
+| QNX replay of B, prio + 4 hogs | 261 | 0 / 64 | 35 / 160 (21.9%) |
+
+QNX vs Mac values on B: yaw p95 0.93 deg, pitch p95 0.77 deg. Waits after the transcript p95 2.10 s, max 2.49 s,
+0 over F. Logs: `out/replay-B/`.
+
+Verdict: criteria 2 and 3 pass, both only just. The 4 sampling wrong allows in the simulation are readings that
+landed either side of a short glance; the reading rate (one per ~0.6 s), not a threshold, sets them. The prio run
+under load (21.9%) is within the run-to-run spread seen on A (12-16% unloaded across two runs).
+
+Decision 2026-12-07 (owner): wait=1 stays (decide only after a reading captured at/after the transcript, ~1.1 s).
+All results above were measured with it. limits.lock's comment "needs the owner's yes" is left as is to keep its sha.

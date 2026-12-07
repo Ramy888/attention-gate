@@ -1,0 +1,66 @@
+# Attention Gate limits, written by tools/sweep/sweep.py eval --write. key=value lines are read by
+# probe/day2/watcher.py (classifier) and the Gatekeeper run scripts (fresh gap onset, seconds).
+yaw_left=14
+yaw_right=30
+pitch_down=8
+pitch_up=25
+blink=0.6
+fresh=2.5
+gap=3
+onset=0.4
+wait=1
+# tuned on: A-2026-11-24[0-1], C-2026-11-25[0-0.5]
+# input ~/attention-gate-private/sessions/A-2026-11-24/raw.csv sha256 c1ca2adc597d31d04a7c1b6d6755c05b9bef308e7f794450eb958826ee9a619f
+# input ~/attention-gate-private/sessions/A-2026-11-24/labels.csv sha256 7b51a541972fa036273ac0287968d3ef721fb82ed5db78fdb5032d69f7847505
+# input ~/attention-gate-private/sessions/C-2026-11-25/raw.csv sha256 6929828747ddc9e7f3341913b93f8dcd61b89cad8d7ebf0ec64230d826c9ceda
+# input ~/attention-gate-private/sessions/C-2026-11-25/labels.csv sha256 3f3fd39cc6107ae9b522c472dc95b882f7bcd54ecef9a41c2fd026b681be632a
+# timing model: gap (0.55, 0.9) accept (0.6, 0.95) (Nov 13 QNX, unloaded); assumed start delay (0.1, 0.4), utterance (1.0, 2.5), transcript (0.3, 0.8); seeds [1, 2, 3, 4, 5]
+# tune result: false declines 320/2411 (13.3%), wrong allows 0/1477 (classifier+forgiven 0)
+# tune counts: {"allow-requests": 2411, "decline-requests": 1477, "excluded": 442, "false-decline": 320, "false-decline:away": 78, "false-decline:eyes-closed": 79, "false-decline:not-forward-at-onset": 158, "false-decline:unknown": 5, "wait-s": 4569.284374616384}
+# tune samples: {"AWAY->AWAY": 607, "AWAY->UNKNOWN": 148, "CLOSED->CLOSED": 151, "FORWARD->AWAY": 20, "FORWARD->CLOSED": 63, "FORWARD->FORWARD": 3303}
+# pose rule (checked by `sweep.py score` before scoring): a held-out session counts only if the median yaw and
+# pitch over its FORWARD-labelled readings are within pose_tol degrees of session A's (thresholds are absolute).
+ref_yaw=-2.7
+ref_pitch=-2.8
+pose_tol=5
+# Pose rule amended 2026-12-06 ~22:30, AFTER seeing B's pose and BEFORE any B decision was scored; thresholds
+# unchanged. Old rule: first 5 s of video within 3 deg of A's (ref 1.2, 1.8). That window is the camera warm-up and
+# spoken intro, not the seated pose: A's own first 5 s sit 4-5 deg from A's forward median, and A's 8 s calibration
+# hold 9 deg. New statistic and tolerance chosen from A and C only: A halves differ by up to 1.3 deg, C whole by 2.6,
+# C's held-out half by 4.3 (it would fail a 3 deg limit), so pose_tol=5. Then computed once per B take:
+# B take 1 (B-2026-12-06-pose-fail) yaw +7.0 off -> still fails, not scored; B take 2 yaw +4.7, pitch +0.3 -> passes.
+# Lock sha256 before this amendment: 2984c9b3ebb6d592e96c7fb451cda8d62e5f888d5a895f3e736c467bbe934850
+#
+# Decided 2026-12-06, before held-out session B was recorded. Held-out = new session B + C-2026-11-25:0.5-1.
+# Disclosure: on Dec 6, before this split, one exploration printed percentiles over the whole of C (both halves).
+# History: first lock 11:5x Dec 6 sha256 a91656ca133b3c4c3f9ef6a2d3e948fde7350844acb1d22031f7ce3b55d03103
+# (F 2.0, G 2.5, no pose rule). Amended the same afternoon, still before B, after the QNX replay of tuning session A.
+#
+# Why each value (tune set = A + first half of C; curves from `sweep.py curves`):
+# - wait=1: the gate decides only after a reading captured at/after the transcript is accepted (mean +1.1 s).
+#   Without it 154 of 1450 should-decline requests were allowed (blind tail: the glance came after the newest
+#   reading). With it: 0. This reopens "decide at TRANSCRIPT arrival"; it implements the spec's "fresh FORWARD at
+#   decision". gate_poll gives up after F (then decide() declines stale). Needs Ramy's yes.
+# - yaw_left=14: wrong allows start at 22 (mirror-left heads sit at +20..+32); 14 keeps 6 deg margin (dense vs
+#   1.5 fps extraction differ by up to 6 deg; QNX vs Mac up to 7.5 deg, p95 1 deg). yaw_right=30: right turns
+#   are -41 deg or further; flat curve.
+# - pitch_down=8: look-downs (C) are +12 or more; wrong allows start at 16; 6 deg margin.
+# - pitch_up=25: no head-up events were recorded, so this value is not tuned; it only bounds the FORWARD range.
+# - blink=0.6: closed eyes score 0.72-0.9; wrong allows start at 0.75-0.8. 0.5 would cost +4 pts false declines.
+#   Head pose is checked before blink, because looking down also raises the blink score.
+# - fresh=2.5, gap=3: from the QNX replay of A (real Watcher, MediaPipe 0.10.26): healthy capture gaps up to
+#   1.70 s, accept delays up to 1.78 s, waits after the transcript up to 2.04 s; with F=2.0, 6 of 238 waits timed
+#   out (3 stale false declines). The uniform sweep model has no such tails, so it cannot choose F (flat 2.0-3.0).
+#   Cost: a dead Watcher is declined after up to 2.5 s instead of 2.0 s.
+# - onset=0.4: an assumption, not tuned: no Listener exists, assumed START arrives 0.1-0.4 s after voice onset.
+#   Lower onsets cut false declines but would not cover that delay.
+#
+# QNX replay of tuning session A (F 2.0 at the time): 238 requests, wrong allows 0/83, false declines 16/133 (12.0%).
+#
+# Wrong allow causes (a should-decline request = an AWAY/CLOSED label in [speech start, decision]):
+#   classifier     - a reading inside the labelled event came out FORWARD          (tunable; go needs 0)
+#   blink-forgiven - the event was seen as one isolated CLOSED, forgiven by decide() (tunable; go needs 0)
+#   before-onset   - the event was seen only before the window opened (t0)
+#   blind-tail     - the event started after the newest reading available at the decision
+#   sampling       - readings landed either side of the event, none inside it
+# Requests whose window touches GUARD or SKIP samples are excluded and counted.

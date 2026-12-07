@@ -1,0 +1,21 @@
+# AI instructions and personal or planning notes stay local
+.claude/
+CLAUDE.md
+AGENTS.md
+ideation/
+docs/ideas/
+idea_*.md
+qnx-global-hackathon-2026.md
+qnx-hackathon-context-*.md
+.env
+# build output, logs, environments
+out/
+probe/**/out/
+.venv/
+__pycache__/
+.DS_Store
+.vscode/
+# third-party: QNX installer (licensed) and a cloned helper repo
+tools/qnx-setup-*.run
+tools/docker-mac/
+/qnx/
