@@ -26,7 +26,7 @@ META = struct.Struct("<QQQ")           # seq, capture_ns, frame_index
 PIX_OFF = 4096
 
 # MediaPipe signs (measured Nov 24): yaw + = head turned left, pitch + = head DOWN.
-KEYS = ("yaw_left", "yaw_right", "pitch_down", "pitch_up", "blink")
+KEYS = ("yaw_left", "yaw_right", "pitch_down", "pitch_up", "blink", "gaze_pitch", "gaze_down")
 
 
 def load_limits(path):
@@ -43,12 +43,16 @@ def head_angles(m):
     return yaw, pitch
 
 
-def classify_values(face, yaw, pitch, blink, T):
+def classify_values(face, yaw, pitch, blink, T, down=0.0):
     """The rule, on raw values. Head pose before eyes: looking down also raises the blink score, and a
-    single CLOSED reading is forgiven as a blink by decide(), so a look-down must come out AWAY."""
+    single CLOSED reading is forgiven as a blink by decide(), so a look-down must come out AWAY.
+    A gentle look-down is mostly the eyes (B, Dec 6: head +5..+8 deg, eye-look-down 0.73-0.77), so a small head
+    dip together with eyes looking down is AWAY too."""
     if not face:
         return UNKNOWN
     if yaw > T["yaw_left"] or yaw < -T["yaw_right"] or pitch > T["pitch_down"] or pitch < -T["pitch_up"]:
+        return AWAY
+    if pitch > T["gaze_pitch"] and down > T["gaze_down"]:
         return AWAY
     return CLOSED if blink > T["blink"] else FORWARD
 
@@ -59,8 +63,9 @@ def classify(result, T):
     yaw, pitch = head_angles(result.facial_transformation_matrixes[0])
     bs = {c.category_name: c.score for c in result.face_blendshapes[0]}
     blink = min(bs["eyeBlinkLeft"], bs["eyeBlinkRight"])
-    info = f"yaw={yaw:.1f} pitch={pitch:.1f} blink={blink:.2f}"
-    return classify_values(True, yaw, pitch, blink, T), 100, info
+    down = min(bs["eyeLookDownLeft"], bs["eyeLookDownRight"])  # as tools/sweep/extract.py
+    info = f"yaw={yaw:.1f} pitch={pitch:.1f} blink={blink:.2f} down={down:.2f}"
+    return classify_values(True, yaw, pitch, blink, T, down), 100, info
 
 
 def read_frame(mm, w, h, nslots):

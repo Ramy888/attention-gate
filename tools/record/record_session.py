@@ -35,13 +35,15 @@ EVENTS = [
 BACK = {"AWAY": "back", "CLOSED": "open"}
 
 
-SEEDS = {"A": 1, "B": 2, "C": 3}  # C: look-down only (phone in the lap), added after A/B had none
+SEEDS = {"A": 1, "B": 2, "C": 3, "D": 4}  # C: look-down only (phone in the lap), added after A/B had none
+# D (held out for the Dec 7 lock) adds quick look-downs: B's gentle ones were mostly the eyes
+GLANCE_DOWN = ("glance-down", "AWAY", "glance down at your phone, and back", None, 2)
 
 
 def schedule(session, minutes):
     """Deterministic per session: each gets its own seed, so B is not A replayed."""
     rng = random.Random(SEEDS[session])
-    events = [e for e in EVENTS if e[0] == "phone"] if session == "C" else EVENTS
+    events = [e for e in EVENTS if e[0] == "phone"] if session == "C" else EVENTS + [GLANCE_DOWN] * (session == "D")
     plan, t = [], CALIBRATION_S
     while t < minutes * 60 - 15:
         t += rng.uniform(4.0, 12.0)  # forward hold before the event

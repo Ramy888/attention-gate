@@ -153,3 +153,8 @@ eye-gaze-down score was 0.73-0.77. The tuning set's look-downs (C) were +12 deg 
 gentle eyes-mostly glance. Eye-gaze-down alone is not a clean separator on tuning data (FORWARD p99 0.73 on A,
 0.82 on C). Any threshold change now is informed by B, so B would no longer be held out: a new held-out recording
 would be needed. Criterion 3 passes more easily (7.7% unloaded).
+
+**New lock (Dec 7, owner's decision "fix it and re-test properly"): `limits.lock` sha256 e3524419…c443.** B moves
+into the tuning set; one rule added: a head dip over 2 deg together with eyes looking down over 0.6 is AWAY.
+Tuning set A + B + C[0-0.5]: wrong allows 4/2661 (all sampling, 0 classifier), false declines 12.3%. New held-out:
+session D (to be recorded, includes quick look-downs) + C[0.5-1]. Every B number above is now a tuning-set number.

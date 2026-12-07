@@ -38,6 +38,7 @@ ASR = (0.3, 0.8)
 SEEDS = range(1, 6)        # independent reading phases and request draws per session
 REQ_EVERY = 0.5            # one request per 0.5 s of session time (jittered)
 DEFAULT = {"yaw_left": 20.0, "yaw_right": 25.0, "pitch_down": 10.0, "pitch_up": 25.0, "blink": 0.6,
+           "gaze_pitch": 90.0, "gaze_down": 1.0,  # off unless set
            "fresh": 2.0, "gap": 2.5, "onset": 0.5, "wait": 0.0}
 NS = 1_000_000_000
 
@@ -74,6 +75,13 @@ def self_check():
     assert LIB.decide(rs, 7, ns(101.0), ns(104.0), ctypes.byref(L)).reason == 0, "ctypes layout: allow case"
     rs[3].state = AWAY
     assert REASON[LIB.decide(rs, 7, ns(101.0), ns(104.0), ctypes.byref(L)).reason] == "away", "ctypes layout: away"
+    # the look-down rule: small head dip + eyes down is AWAY; either alone is not; head pose wins over blink
+    T = {"yaw_left": 14, "yaw_right": 30, "pitch_down": 8, "pitch_up": 25, "blink": 0.6, "gaze_pitch": 3,
+         "gaze_down": 0.65}
+    assert classify_values(True, 0, 6, 0.65, T, 0.75) == AWAY, "gentle look-down with lids lowered"
+    assert classify_values(True, 0, 1, 0.1, T, 0.75) == FORWARD, "eyes down, head level"
+    assert classify_values(True, 0, 6, 0.1, T, 0.3) == FORWARD, "head dip, eyes ahead"
+    assert classify_values(True, 0, 1, 0.8, T, 0.85) == CLOSED, "closed eyes, head level"
 
 
 def load(spec):
@@ -92,7 +100,7 @@ def load(spec):
         "name": f"{os.path.basename(d.rstrip('/'))}[{lo:g}-{hi:g}]",
         "t": t_rel[keep],
         "face": np.array([r["face"] == "1" for r in rows]),
-        "v": np.array([[float(r[k]) if r["face"] == "1" else 0.0 for k in ("yaw", "pitch", "blink")]
+        "v": np.array([[float(r[k]) if r["face"] == "1" else 0.0 for k in ("yaw", "pitch", "blink", "down")]
                        for r in rows]),
         "label": [lab[r["idx"]] for r in rows],
         "files": [os.path.join(d, f) for f in ("raw.csv", "labels.csv")],
@@ -100,7 +108,7 @@ def load(spec):
 
 
 def classify_all(s, T):
-    return np.array([classify_values(f, y, p, b, T) for f, (y, p, b) in zip(s["face"], s["v"])], np.uint8)
+    return np.array([classify_values(f, y, p, b, T, d) for f, (y, p, b, d) in zip(s["face"], s["v"])], np.uint8)
 
 
 def runs_of(labels, t):

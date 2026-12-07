@@ -67,7 +67,8 @@ def main():
             if r.face_landmarks:
                 y, p = head_angles(r.facial_transformation_matrixes[0])
                 bs = {c.category_name: c.score for c in r.face_blendshapes[0]}
-                raw[name] = (y, p, min(bs["eyeBlinkLeft"], bs["eyeBlinkRight"]))
+                raw[name] = (y, p, min(bs["eyeBlinkLeft"], bs["eyeBlinkRight"]),
+                             min(bs["eyeLookDownLeft"], bs["eyeLookDownRight"]))
             else:
                 raw[name] = None
         det.close()
@@ -83,10 +84,10 @@ def main():
         states = []
         for _, name, half in seq:
             v = raw[name]
-            st = classify_values(bool(v), v[0] + dy, v[1] + dp, v[2], T) if v else 3
+            st = classify_values(bool(v), v[0] + dy, v[1] + dp, v[2], T, v[3]) if v else 3
             states.append(st)
             counts[half]["FORWARD" if st == 0 else "UNKNOWN" if st == 3 else "AWAY/CLOSED"] += 1
-            out.append((name, subj, half, *([f"{x:.2f}" for x in v] if v else ["", "", ""]), NAMES[st]))
+            out.append((name, subj, half, *([f"{x:.2f}" for x in v] if v else ["", "", "", ""]), NAMES[st]))
         n = len(seq)
         cap = [i * GAP for i in range(n)]
         acc = [c + ACCEPT for c in cap]
@@ -114,7 +115,7 @@ def main():
     if out_csv:
         with open(out_csv, "w", newline="") as fh:
             w = csv.writer(fh)
-            w.writerow(("file", "driver", "label", "yaw", "pitch", "blink", "state"))
+            w.writerow(("file", "driver", "label", "yaw", "pitch", "blink", "down", "state"))
             w.writerows(out)
 
 

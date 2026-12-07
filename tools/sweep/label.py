@@ -33,6 +33,8 @@ def signal(kind, prompt):
         return "turn"
     if kind == "eyes":
         return "eyes"
+    if kind == "glance-down":
+        return "down"
     if kind == "phone":
         # Nov 24 takes were cued "phone, look down" and the phone went to the ear (still looking ahead);
         # from Nov 25 the cue is "look down at your phone" and the driver looks down (B Dec 6: +8 to +15 deg)
