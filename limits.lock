@@ -1,7 +1,7 @@
 # Attention Gate limits, written by tools/sweep/sweep.py eval --write. key=value lines are read by
 # probe/day2/watcher.py (classifier) and the Gatekeeper run scripts (fresh gap onset, seconds).
 yaw_left=14
-yaw_right=30
+yaw_right=22
 pitch_down=8
 pitch_up=25
 blink=0.6
@@ -11,38 +11,44 @@ fresh=2.5
 gap=3
 onset=0.4
 wait=1
-# tuned on: A-2026-11-24[0-1], B-2026-12-06[0-1], C-2026-11-25[0-0.5]
-# input ~/attention-gate-private/sessions/A-2026-11-24/raw.csv sha256 c1ca2adc597d31d04a7c1b6d6755c05b9bef308e7f794450eb958826ee9a619f
-# input ~/attention-gate-private/sessions/A-2026-11-24/labels.csv sha256 7b51a541972fa036273ac0287968d3ef721fb82ed5db78fdb5032d69f7847505
-# input ~/attention-gate-private/sessions/B-2026-12-06/raw.csv sha256 28b54e9b0a75b382f0134dcacb9f06c61e3c610cf7221e8fc0f0cec36822143a
-# input ~/attention-gate-private/sessions/B-2026-12-06/labels.csv sha256 2c6c500e5b7cc8d785fa0dcb8f473d049d6cb4b612d7bd9865baddc435802530
-# input ~/attention-gate-private/sessions/C-2026-11-25/raw.csv sha256 6929828747ddc9e7f3341913b93f8dcd61b89cad8d7ebf0ec64230d826c9ceda
-# input ~/attention-gate-private/sessions/C-2026-11-25/labels.csv sha256 3f3fd39cc6107ae9b522c472dc95b882f7bcd54ecef9a41c2fd026b681be632a
+# tuned on: A-2026-12-08[0-1], B-2026-12-08[0-1], C-2026-12-08[0-0.5]
+# input ~/attention-gate-private/sessions/A-2026-12-08/raw.csv sha256 9b2f75e67d4ab0ba7e3b8d6d455fcfe089da7cf2ac3a94fe596d3e7d98fc45a1
+# input ~/attention-gate-private/sessions/A-2026-12-08/labels.csv sha256 b6962af7185e6ddd764a325c41c05859cd41899401f764c40748757902edd809
+# input ~/attention-gate-private/sessions/B-2026-12-08/raw.csv sha256 3399d59499e38c104307e234480323d56961133a972ef75da0b43e29e00a89d8
+# input ~/attention-gate-private/sessions/B-2026-12-08/labels.csv sha256 5fd27a1f7ab1ce3090cc15e9f901629249c2ec61bbc64f06c61876b7bbd7e94d
+# input ~/attention-gate-private/sessions/C-2026-12-08/raw.csv sha256 816020d0cb35707ab6d2e5470d14e8c0a884fc8c318fd5fdd77ba6cae5c5a78a
+# input ~/attention-gate-private/sessions/C-2026-12-08/labels.csv sha256 42d4d8c60687836ceeca8aa0dd0cf1ed800ade001f6044014d04744bef2dcc8a
 # timing model: gap (0.55, 0.9) accept (0.6, 0.95) (Nov 13 QNX, unloaded); assumed start delay (0.1, 0.4), utterance (1.0, 2.5), transcript (0.3, 0.8); seeds [1, 2, 3, 4, 5]
-# tune result: false declines 546/4426 (12.3%), wrong allows 4/2661 (classifier+forgiven 0)
-# tune counts: {"allow-requests": 4426, "decline-requests": 2661, "excluded": 883, "false-decline": 546, "false-decline:away": 187, "false-decline:eyes-closed": 84, "false-decline:not-forward-at-onset": 270, "false-decline:unknown": 5, "wait-s": 8322.850373182717, "wrong-allow": 4, "wrong-allow:sampling": 4}
-# tune samples: {"AWAY->AWAY": 1179, "AWAY->UNKNOWN": 159, "CLOSED->CLOSED": 237, "FORWARD->AWAY": 46, "FORWARD->CLOSED": 63, "FORWARD->FORWARD": 6360}
+# tune result: false declines 588/4152 (14.2%), wrong allows 10/2967 (classifier+forgiven 0)
+# tune counts: {"allow-requests": 4152, "decline-requests": 2967, "excluded": 836, "false-decline": 588, "false-decline:away": 188, "false-decline:eyes-closed": 120, "false-decline:not-forward-at-onset": 279, "false-decline:unknown": 1, "wait-s": 8351.30699874845, "wrong-allow": 10, "wrong-allow:sampling": 10}
+# tune samples: {"AWAY->AWAY": 1215, "AWAY->UNKNOWN": 154, "CLOSED->CLOSED": 247, "FORWARD->AWAY": 15, "FORWARD->CLOSED": 96, "FORWARD->FORWARD": 5790}
 # pose rule (checked by `sweep.py score` before scoring): a held-out session counts only if the median yaw and
 # pitch over its FORWARD-labelled readings are within pose_tol degrees of session A's (thresholds are absolute).
-ref_yaw=-2.7
-ref_pitch=-2.8
+ref_yaw=4.5
+ref_pitch=-2.5
 pose_tol=5
 #
-# Decided 2026-12-07. Held-out = new session D (recorded after this lock, seed 4, includes "glance down at your
-# phone, and back" cues) + C-2026-11-25:0.5-1. D is scored once with `sweep.py score` and replayed on QNX
-# (none, prio); nothing in this file changes after D is recorded.
+# Decided 2026-12-08 (pre-registered in tests/qnx/RESULTS.md, commit 5bf005a, before recording). All four sessions
+# were recorded in one sitting on Dec 8 (A, B, C, D in that order; the live pose guide held the seat within ~1.5 deg
+# of the pose read before A). Tuned on new A + B + C[0-0.5] only; the Nov 24 / Dec 6 sessions are not used (another
+# sitting: tonight's forward yaw is +4.5 vs -2.7 then, and the thresholds are absolute). Held-out = D-2026-12-08 +
+# C-2026-12-08:0.5-1. D was recorded before this lock but not extracted, labelled or opened until it was committed;
+# D is scored once with `sweep.py score` and replayed on QNX (none, prio); nothing in this file changes after that.
 # History:
-# - 2984c9b3… (Dec 6 pm, tuned on A + C[0-0.5]) -> 1d5a6860… (Dec 6 night: pose rule amended before B was scored).
-# - B (Dec 6) was held out and first scored GO, then a labelling bug was found (its five "look down at your phone"
-#   cues were labelled FORWARD). Correctly labelled, B had 3/82 wrong allows on QNX: two gentle look-downs (head
-#   +5..+8 deg, under pitch_down=8; eye-look-down 0.73-0.77) leaked. The go was withdrawn (tests/qnx/RESULTS.md).
-# - Owner's decision Dec 7: fix it and re-test properly. B moved into the tuning set; this lock adds one rule.
-# Why the new values (curves on the tuning set A + B + C[0-0.5]; all other values unchanged from 1d5a6860):
-# - gaze_pitch=2, gaze_down=0.6: AWAY when the head dips more than 2 deg AND both eyes look down more than 0.6
-#   (min of MediaPipe eyeLookDownLeft/Right), checked with head pose, before blink. Wrong allows return at
-#   gaze_pitch 6 or gaze_down 0.75; false declines cost +0.6 pts (11.7% -> 12.3%). Either signal alone is not
-#   enough: eyes-down alone reaches 0.73-0.82 at p99 on forward driving (A, C).
-# - The reasons for every other value are in the previous lock (git history: limits.lock at commit fc1cd9f).
+# - 2984c9b3… (Dec 6 pm, A + C[0-0.5]) -> 1d5a6860… (pose rule amended before B was scored; B scored GO, withdrawn
+#   after a phone-cue labelling fix) -> e3524419… (Dec 7: B moved into tuning, gaze rule added, D to be held out).
+# - D take 1 (D-2026-12-07-pose-fail) failed the pose rule (yaw 6.2 deg off A, 13 days later) and was never scored.
+# Why each value (curves on the tuning set, same selection rule as before: classifier/blink-forgiven wrong allows
+# must be 0, keep a 6 deg margin below where they start, then fewest false declines):
+# - yaw_right=22: was 30. Tonight's gentlest right turn (A at 134 s) sits at -26.5 abs (31 deg from forward);
+#   classifier wrong allows start at 28; 22 keeps 6 deg. Cost +0.9 pts false declines vs 30.
+# - yaw_left=14: unchanged; wrong allows start at 20.
+# - pitch_down=8, gaze_pitch=2, gaze_down=0.6: unchanged. Tonight's look-downs are all caught by pitch (no wrong
+#   allows from 4 to 16, gaze curves flat); the gaze rule stays for the gentle eyes-mostly look-downs seen in the
+#   Dec 6 sitting (B, 3/82 wrong allows), which tonight's tuning set happens not to contain.
+# - blink=0.6: unchanged; wrong allows start at 0.75 (same 0.15 margin as before).
+# - pitch_up=25, fresh=2.5, gap=3, onset=0.4, wait=1: unchanged (not tunable on this data; reasons in the
+#   e3524419 lock, git history).
 #
 # Wrong allow causes (a should-decline request = an AWAY/CLOSED label in [speech start, decision]):
 #   classifier     - a reading inside the labelled event came out FORWARD          (tunable; go needs 0)
