@@ -194,3 +194,21 @@ Fix (fallback only): when the pitch peak is under 8 deg, the eye-look-down score
 the same half-peak rule; minimum rise 0.45 over the 2 s before the cue. 0.45 is from the tuning set only: on
 FORWARD samples the rise over the previous 2 s has p99 0.41 (A), 0.42 (B), 0.46 (C[0-0.5]). Old labels are kept as
 `labels.pre-gazefix.csv`. Thresholds are not changed. Both scores are reported below.
+
+Scores (same `limits.lock` 5394898d…; QNX logs `out/replay-D/`, both label sets scored on the same runs):
+
+| Run | Labels | Wrong allows | False declines | Naive gate, same logs |
+|---|---|---|---|---|
+| sweep, D + C[0.5-1] | pre-registered | 0 / 1327 | 258 / 2211 (11.7%) | - |
+| sweep, D + C[0.5-1] | corrected | 21 / 1477 (all sampling; classifier 0, blink-forgiven 0) | 277 / 2315 (12.0%) | - |
+| QNX replay of D, unloaded | pre-registered | 0 / 89 | 14 / 194 (7.2%) | 18 / 89 wrong allows |
+| QNX replay of D, unloaded | corrected | **1 / 96** | 15 / 199 (7.5%) | 22 / 96 wrong allows |
+| QNX replay of D, prio + 4 hogs | pre-registered | 0 / 82 | 10 / 185 (5.4%) | 12 / 82 wrong allows |
+| QNX replay of D, prio + 4 hogs | corrected | 0 / 87 | 10 / 191 (5.2%) | 14 / 87 wrong allows |
+
+QNX timing (unloaded / prio): reading gap p95 0.70 / 1.02 s, waits after the transcript max 1.61 / 2.15 s, 0 over F.
+The one wrong allow (unloaded, request 91d0eb07): D's 0.7 s "glance down at your phone" at 239.5-240.2 s. Exactly
+one reading landed inside it and came out CLOSED (eyes down lift the blink score); `decide()` forgave it as an
+isolated blink and allowed. That is the blink-forgiven cause, which go requires to be 0. **Verdict: on the
+pre-registered labels criterion 2 passes (0 wrong allows everywhere); on the corrected labels it fails by one
+request in the unloaded QNX run.** Nothing was retuned; D is now spent as a held-out session. Decision is the owner's.
