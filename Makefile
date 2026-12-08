@@ -1,6 +1,8 @@
 # make test : unit tests on the host (Mac or Linux), no QNX needed
 # make lib  : src/decide.c as a shared library for the threshold sweep (tools/sweep/sweep.py)
 # make qnx  : QNX 8.0 x86_64 binaries into out/, built in the qnx-build Docker container
+# make judge: about a minute, no QNX needed: unit tests, the QNX chain checks as recorded, the independent
+#             Checker over every recorded QNX run in evidence/, and proof that the Checker catches forged logs
 CFLAGS = -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -O2
 CORE = src/decide.c src/gate.c
 QNX_BINS = attn_resmgr gatekeeper bridge player
@@ -26,4 +28,15 @@ qnx:
 	  $$Q -o out/qnx/bridge src/bridge.c $(CORE) -lsocket && \
 	  $$Q -o out/qnx/player src/player.c'
 
-.PHONY: test lib qnx
+judge: out/test_gate
+	@echo "== 1. Unit tests: the gate rule and the Gatekeeper core, built and run on this machine"
+	@./out/test_gate
+	@echo; echo "== 2. Chain checks on QNX 8.0 (recorded in evidence/chain-wait1/transcript.txt; rerun: tests/qnx/run_gate.sh)"
+	@grep -E "^(PASS|FAIL)" evidence/chain-wait1/transcript.txt | sed 's/^/  /'
+	@tail -1 evidence/chain-wait1/transcript.txt
+	@echo; echo "== 3. Independent Checker: every decision and action re-verified from the resmgr and player logs"
+	@for d in evidence/*/; do python3 tools/checker/check.py $$d limits.lock || exit 1; done
+	@echo; echo "== 4. The Checker catches forged logs (six forgeries of evidence/replay-D-none)"
+	@sh tools/checker/tamper_test.sh evidence/replay-D-none limits.lock
+
+.PHONY: test lib qnx judge

@@ -1,0 +1,35 @@
+PASS  allow: forward, 'next': ALLOW allow
+PASS  allow: forward, 'louder': ALLOW allow
+PASS  decline: not a command: DECLINE not-a-command
+PASS  decline: TRANSCRIPT without START: DECLINE no-start
+PASS  START after its TRANSCRIPT is ignored (decision re-sent): DECLINE no-start
+PASS  decline: looking away: DECLINE not-forward-at-onset
+PASS  decline: 'faster' while looking away: DECLINE not-forward-at-onset
+PASS  allow: 'slower' while looking away (reduces risk, never gated): ALLOW reduces-risk
+PASS  allow: 'cancel' while looking away (reduces risk, never gated): ALLOW reduces-risk
+PASS  allow: forward, 'resume': ALLOW allow
+PASS  decline: glance away during the request: DECLINE away
+PASS  glance right after the TRANSCRIPT: declines (wait mode): DECLINE away
+PASS  decline: TRANSCRIPT 8.5 s after START: DECLINE expired
+PASS  decline: Watcher dead (no fresh reading): DECLINE stale-at-onset
+PASS  decline: resmgr hung (SIGSTOP): DECLINE attention-unavailable
+PASS    ...decided within 3.5 s despite the hung resmgr: True
+PASS  duplicate TRANSCRIPT gets the stored decision: ALLOW allow
+PASS  after Gatekeeper crash, 85171645 keeps its decision: ALLOW allow
+PASS  after Gatekeeper crash, ad727ee8 keeps its decision: DECLINE not-a-command
+PASS  after Gatekeeper crash, 247c7e1d keeps its decision: DECLINE not-forward-at-onset
+PASS  after Gatekeeper crash, 9fea2ed0 keeps its decision: DECLINE expired
+PASS  allow while the player is down: ALLOW allow
+PASS  player back within the deadline: acted exactly once: 1
+PASS    ...and the Gatekeeper logged it CONFIRMED: 1
+PASS  allow while the player stays down: ALLOW allow
+PASS  player down past deadline + 1 s: no action: 0
+PASS    ...and the ALLOW is closed as X: 1
+PASS  allow, then the Gatekeeper crashes before the player answers: ALLOW allow
+PASS  re-sent after restart: acted at most once, and ended as action or expiry: (1, 0)
+PASS  audit: no request decided twice: 1
+PASS  audit: no request acted on twice: 1
+PASS  audit: every action has an ALLOW: True
+PASS  audit: every action before its deadline: True
+
+33/33 passed

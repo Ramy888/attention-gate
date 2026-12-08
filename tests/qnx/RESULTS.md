@@ -217,3 +217,16 @@ request in the unloaded QNX run.** Nothing was retuned; D is now spent as a held
 than the gap between readings (~0.6-0.7 s) can look exactly like a blink (blinks also score eyes-down 0.67-0.84 in
 the tuning set), so `decide()` may forgive it. Headline: held-out D on QNX, 95 of 96 should-refuse commands refused
 (naive gate: 74 of 96) and 184 of 199 should-allow commands allowed. No re-test; feature work starts Dec 9.
+
+# Dec 9: "go" commands, independent Checker, `make judge`
+
+- QNX chain checks with the Dec 8 build (voice "go" commands added; `sh run_gate.sh 2.5 3 0.4 1` and `... 0`):
+  **33/33 in both modes** (the 29 earlier checks plus: 'faster' while looking away declines; 'slower' and 'cancel'
+  while looking away are allowed as reduces-risk; 'resume' while forward is allowed). Logs: `evidence/chain-wait*/`.
+- Independent Checker (`tools/checker/check.py`, the rule re-written in Python, evidence from the resmgr's own
+  log): 0 violations on every recorded QNX run when given the limits that run used: chain runs (2), D replays
+  (none, prio), B replays (none, prio), A load test (none, prio, equal), fault run, A replay and Nov 20 run (the last
+  two at F 2.0 / G 2.5; with today's F 2.5 the Checker flags one decision each, as it should).
+- The Checker catches all six forged copies of a D log (`tools/checker/tamper_test.sh`).
+- `make judge` (no QNX needed, under a second): unit tests, the recorded chain checks, the Checker over `evidence/`,
+  the forgery test.

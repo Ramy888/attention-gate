@@ -132,7 +132,12 @@ def main():
   state("AWAY"); time.sleep(1.5)
   r5, d5 = request("next")
   check("decline: looking away", d5, ("DECLINE away", "DECLINE not-forward-at-onset"))
+  # "go" commands: only the ones that add risk are gated
+  _, d = request("faster");             check("decline: 'faster' while looking away", d, ("DECLINE away", "DECLINE not-forward-at-onset"))
+  _, d = request("slower");             check("allow: 'slower' while looking away (reduces risk, never gated)", d, "ALLOW reduces-risk")
+  _, d = request("cancel");             check("allow: 'cancel' while looking away (reduces risk, never gated)", d, "ALLOW reduces-risk")
   state("FORWARD"); time.sleep(2.5)
+  _, d = request("resume");             check("allow: forward, 'resume'", d, "ALLOW allow")
 
   rid = str(uuid.uuid4()); send("START", rid, 0); time.sleep(0.4)
   state("AWAY"); time.sleep(1.5); state("FORWARD"); time.sleep(0.8)  # glance away mid-request
