@@ -21,7 +21,9 @@ import sys
 
 GUARD = 0.3     # s either side of a labelled transition, not scored
 PRE = 2.0       # s before the cue used as the event's own forward reference
-MIN_PEAK = {"turn": 8.0, "eyes": 0.3, "down": 8.0}  # smaller peak = the driver didn't do it
+MIN_PEAK = {"turn": 8.0, "eyes": 0.3, "down": 8.0, "gaze": 0.45}  # smaller peak = the driver didn't do it
+# gaze: fallback for a look-down under 8 deg of head pitch (eyes mostly; D/C Dec 8). 0.45 = p99 of the eye-look-down
+# rise over the previous 2 s on FORWARD driving in the Dec 8 tuning set (0.41-0.46).
 LOST_FACE = 90.0
 # Turn direction per cue (yaw + = left). Unsigned |yaw change| once picked a driver's overshoot on the way back
 # as the event (B Dec 6, mirror-left at 140 s: back at -7 deg from a +6.5 reference beat the +18.6 deg look).
@@ -45,7 +47,21 @@ def signal(kind, prompt):
 def value(r, sig):
     if r["face"] != "1":
         return LOST_FACE if sig == "turn" else None
-    return {"turn": float(r["yaw"]), "eyes": float(r["blink"]), "down": float(r["pitch"])}[sig]
+    return {"turn": float(r["yaw"]), "eyes": float(r["blink"]), "down": float(r["pitch"]), "gaze": float(r["down"])}[sig]
+
+
+def deviation(rows, t, label, c, sig, win):
+    """Per-sample deviation in the cue window from the last PRE seconds of samples still FORWARD before the cue
+    (a previous look-away can run into this cue's pre-window). Eye closure is absolute (open eyes ~0.1)."""
+    pre = []
+    for i in range(max(0, bisect.bisect_left(t, c["say_start"]) - 1), -1, -1):
+        if len(pre) >= PRE * 10 or t[i] < c["say_start"] - 4 * PRE:
+            break
+        if label[i] == "FORWARD" and (v := value(rows[i], sig)) is not None and v != LOST_FACE:
+            pre.append(v)
+    ref = 0.0 if sig == "eyes" else st.median(pre) if pre else 0.0
+    return {i: (LOST_FACE if (v := value(rows[i], sig)) == LOST_FACE else TURN_SIGN[c["kind"]] * (v - ref) if sig == "turn"
+                else (v - ref)) for i in win if value(rows[i], sig) is not None}
 
 
 def main():
@@ -61,18 +77,11 @@ def main():
         if sig is None:
             continue
         end = (c["back_end"] if c.get("hold") else c["say_end"] + 1.0) + 2.0
-        # Reference: the last PRE seconds of samples still FORWARD before the cue (a previous
-        # look-away can run into this cue's pre-window). Eye closure is absolute (open eyes ~0.1).
-        pre = []
-        for i in range(max(0, bisect.bisect_left(t, c["say_start"]) - 1), -1, -1):
-            if len(pre) >= PRE * 10 or t[i] < c["say_start"] - 4 * PRE:
-                break
-            if label[i] == "FORWARD" and (v := value(rows[i], sig)) is not None and v != LOST_FACE:
-                pre.append(v)
         win = [i for i, x in enumerate(t) if c["say_start"] <= x <= end]
-        ref = 0.0 if sig == "eyes" else st.median(pre) if pre else 0.0
-        dev = {i: (LOST_FACE if (v := value(rows[i], sig)) == LOST_FACE else TURN_SIGN[c["kind"]] * (v - ref) if sig == "turn"
-                   else (v - ref)) for i in win if value(rows[i], sig) is not None}
+        dev = deviation(rows, t, label, c, sig, win)
+        if sig == "down" and (not dev or max(dev.values()) < MIN_PEAK[sig]):
+            sig = "gaze"
+            dev = deviation(rows, t, label, c, sig, win)
         if not dev or max(dev.values()) < MIN_PEAK[sig]:
             skipped.append((c["kind"], round(c["say_start"] - meta["t_start"], 1)))
             for i in win:

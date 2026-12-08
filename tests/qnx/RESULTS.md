@@ -173,3 +173,24 @@ made to match. Owner's decision: re-record every session in one sitting (Dec 8 e
 - Redo rule: a session is re-recorded only for a pose failure or cues not followed, and D only before it is scored.
 - Go criteria unchanged. Every number above (A load test, B with/without pair, DrivFace) was measured on the old
   sittings and old locks; what the submission claims is re-run on the new sessions.
+
+# One-sitting sessions (Dec 8; `limits.lock` sha256 5394898d…c085)
+
+Recorded A, B, C, D in one sitting; tuned on A + B + C[0-0.5] (lock committed 6bc06a5 before D was extracted).
+Pose before D read 1.0-1.5 deg off the pose read before A (the live guide's 1 deg target was not quite met); the
+scored pose rule passes: D 0.7 / 1.3 deg, C[0.5-1] 0.9 / 2.2 deg from A's FORWARD median.
+
+**Pre-registered score (as run, stands as recorded):** `sweep.py score limits.lock D C[0.5-1]`: wrong allows
+**0 / 1327**, false declines 258 / 2211 (11.7%). Output: `out/score-D-2026-12-08.txt`.
+
+**Correction (written after that score, before any re-score): the labeller dropped eyes-mostly look-downs.**
+`label.py` measured look-downs by head pitch only, with an 8 deg minimum peak; a smaller peak is labelled SKIP
+("cue not performed") and excluded from scoring. Three look-down cues were performed with the eyes and a small head
+dip and so were excluded: D phone at 173 s (pitch dip 7.6 deg, eye-look-down 0.27 -> 0.88), D glance-down at
+236.6 s (dip 3.5 deg, 0.30 -> 0.90, ~0.7 s), C phone at 137.7 s (held-out half; 0.33 -> 0.89). A and B had none.
+Those readings come out CLOSED (looking down lifts the blink score to 0.65-0.8), not FORWARD, so the open question
+is whether the short glance is forgiven as a blink.
+Fix (fallback only): when the pitch peak is under 8 deg, the eye-look-down score (min of left/right) is used with
+the same half-peak rule; minimum rise 0.45 over the 2 s before the cue. 0.45 is from the tuning set only: on
+FORWARD samples the rise over the previous 2 s has p99 0.41 (A), 0.42 (B), 0.46 (C[0-0.5]). Old labels are kept as
+`labels.pre-gazefix.csv`. Thresholds are not changed. Both scores are reported below.
