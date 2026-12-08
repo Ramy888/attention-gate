@@ -158,3 +158,18 @@ would be needed. Criterion 3 passes more easily (7.7% unloaded).
 into the tuning set; one rule added: a head dip over 2 deg together with eyes looking down over 0.6 is AWAY.
 Tuning set A + B + C[0-0.5]: wrong allows 4/2661 (all sampling, 0 classifier), false declines 12.3%. New held-out:
 session D (to be recorded, includes quick look-downs) + C[0.5-1]. Every B number above is now a tuning-set number.
+
+**Pre-registration (Dec 8, written before any recording): one-sitting re-record.** D's first take (Dec 7) failed
+the pose rule (yaw 6.2 deg off session A, recorded 13 days later); `sweep.py score` exits before scoring on a pose
+failure, so it was never scored. The thresholds are absolute angles, so sessions from different sittings cannot be
+made to match. Owner's decision: re-record every session in one sitting (Dec 8 evening) and re-tune from scratch.
+- Record, in this order and without changing seat or laptop: A, B, C, D (`record_session.py`, seeds 1-4, cues
+  unchanged). Before A the live guide reads the sitting's pose; before B, C and D it must hold within 1 deg of it.
+- Tuning set: new A + new B + new C[0-0.5]. Held-out: new D + new C[0.5-1]. The Nov 24 / Dec 6 sessions are not used
+  (different sitting). `ref_yaw/ref_pitch` = new A's FORWARD median.
+- Order of work: all four recorded; only A, B, C extracted and labelled; tune with the same selection rules as the
+  earlier locks; write `limits.lock` + sha256 and commit. Only then extract, label and score D, once
+  (`sweep.py score`), then the QNX replay (none, prio) with the naive line.
+- Redo rule: a session is re-recorded only for a pose failure or cues not followed, and D only before it is scored.
+- Go criteria unchanged. Every number above (A load test, B with/without pair, DrivFace) was measured on the old
+  sittings and old locks; what the submission claims is re-run on the new sessions.
