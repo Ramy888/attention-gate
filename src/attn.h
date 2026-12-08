@@ -61,7 +61,9 @@ struct ag_req_reply {
     char    reason[32];
 };
 
-enum ag_action { AG_ACT_NONE, AG_ACT_SKIP, AG_ACT_VOL_UP, AG_ACT_VOL_DOWN };
+/* RESUME and FASTER are gated like the music commands; SLOWER and CANCEL only reduce risk (never gated). */
+enum ag_action { AG_ACT_NONE, AG_ACT_SKIP, AG_ACT_VOL_UP, AG_ACT_VOL_DOWN,
+                 AG_ACT_RESUME, AG_ACT_FASTER, AG_ACT_SLOWER, AG_ACT_CANCEL };
 
 /* Gatekeeper -> player */
 struct ag_act_msg {

@@ -65,6 +65,7 @@ int gate_confirm(gate_t *g, req_t *r, int act_result);
 int gate_close_expired(gate_t *g);
 
 int ag_command(const char *text); /* enum ag_action; AG_ACT_NONE = not a command */
+int ag_reduces_risk(int action);  /* 1: allowed without an attention check (slower, cancel) */
 int ag_valid_id(const char *id);  /* 36-char UUID text */
 
 #endif

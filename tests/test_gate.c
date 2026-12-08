@@ -281,10 +281,63 @@ static void test_wait(void) {
     unlink(path);
 }
 
+/* "go" commands: "resume" and "faster" are gated like any command; "slower" and "cancel" only reduce risk,
+ * so they are never gated: allowed at once, even while looking away or with the attention resmgr down. */
+static void test_go(void) {
+    char path[] = "/tmp/ag_go_XXXXXX";
+    int tfd = mkstemp(path);
+    CHECK(tfd >= 0);
+    close(tfd);
+    fake_t f = { .now = S(109.0) };
+    f.n = series(f.rs, 100.0, 109.6, 0.6);
+    for (size_t i = 0; i < f.n; i++) f.rs[i].state = A_; /* the driver is looking away throughout */
+    gate_io_t io = { f_now, f_fetch, &f };
+    gate_t *g = malloc(sizeof *g);
+    CHECK(gate_open(g, path, &L, io) == 0);
+    g->wait = 1;
+    int now;
+
+    CHECK(ag_command("Resume") == AG_ACT_RESUME && ag_command("faster") == AG_ACT_FASTER &&
+          ag_command(" slower ") == AG_ACT_SLOWER && ag_command("cancel") == AG_ACT_CANCEL);
+    CHECK(ag_reduces_risk(AG_ACT_SLOWER) && ag_reduces_risk(AG_ACT_CANCEL) && !ag_reduces_risk(AG_ACT_RESUME) &&
+          !ag_reduces_risk(AG_ACT_FASTER) && !ag_reduces_risk(AG_ACT_SKIP) && !ag_reduces_risk(AG_ACT_NONE));
+
+    gate_on_start(g, ID(1), S(107.0));
+    const req_t *r = gate_on_transcript(g, ID(1), "slower", S(109.0), &now);
+    CHECK(now && r->allow && r->action == AG_ACT_SLOWER && !strcmp(r->reason, "reduces-risk"));
+
+    f.down = 1; /* attention resmgr unreachable: "cancel" still goes through */
+    gate_on_start(g, ID(2), S(107.0));
+    r = gate_on_transcript(g, ID(2), "cancel", S(109.0), &now);
+    CHECK(now && r->allow && r->action == AG_ACT_CANCEL && !strcmp(r->reason, "reduces-risk"));
+    f.down = 0;
+
+    gate_on_start(g, ID(3), S(107.0));
+    r = gate_on_transcript(g, ID(3), "faster", S(109.0), &now);
+    CHECK(!now && r->phase == RQ_WAITING);
+    gate_on_start(g, ID(4), S(107.0));
+    gate_on_transcript(g, ID(4), "resume", S(109.0), &now);
+    f.now = S(109.2);
+    const req_t *a = gate_poll(g), *b = gate_poll(g);
+    CHECK(a && b && !a->allow && !b->allow && a->action == AG_ACT_NONE && gate_poll(g) == NULL);
+
+    /* expired and no-start checks still come first, even for a risk-reducing word */
+    gate_on_start(g, ID(5), S(100.0));
+    r = gate_on_transcript(g, ID(5), "slower", S(108.5), &now);
+    CHECK(now && !r->allow && !strcmp(r->reason, "expired"));
+    r = gate_on_transcript(g, ID(6), "cancel", S(109.0), &now);
+    CHECK(now && !r->allow && !strcmp(r->reason, "no-start"));
+    CHECK(count_lines(path, 'D') == 6);
+
+    free(g);
+    unlink(path);
+}
+
 int main(void) {
     test_decide();
     test_gate();
     test_wait();
+    test_go();
     printf("%s: %d checks, %d failed\n", fails ? "FAIL" : "PASS", checks, fails);
     return fails != 0;
 }

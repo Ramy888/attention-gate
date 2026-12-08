@@ -1,0 +1,8 @@
+# Spike (c), Dec 8: can a pushed policy keep everyone but the Watcher's type off /dev/attention?
+type attn_t;
+type watcher_t;
+type intruder_t;
+allow attn_t self:ability { pathspace };
+allow_attach attn_t /dev/attention;
+allow watcher_t attn_t : channel connect;
+allow intruder_t watcher_t : channel connect;  # a rule so the type is usable (gets an ability set); nothing toward attn_t

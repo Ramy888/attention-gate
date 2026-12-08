@@ -31,8 +31,14 @@ int ag_command(const char *text) {
     if (!strcmp(t, "next")) return AG_ACT_SKIP;
     if (!strcmp(t, "louder")) return AG_ACT_VOL_UP;
     if (!strcmp(t, "quieter")) return AG_ACT_VOL_DOWN;
+    if (!strcmp(t, "resume")) return AG_ACT_RESUME;
+    if (!strcmp(t, "faster")) return AG_ACT_FASTER;
+    if (!strcmp(t, "slower")) return AG_ACT_SLOWER;
+    if (!strcmp(t, "cancel")) return AG_ACT_CANCEL;
     return AG_ACT_NONE; /* approved aliases join this table later (parked-approval path) */
 }
+
+int ag_reduces_risk(int action) { return action == AG_ACT_SLOWER || action == AG_ACT_CANCEL; }
 
 static req_t *find(gate_t *g, const char *id) {
     for (size_t i = 0; i < g->nreq; i++)
@@ -171,6 +177,10 @@ const req_t *gate_on_transcript(gate_t *g, const char *id, const char *text, uin
     if (r->phase != RQ_PENDING) why = "no-start";
     else if (arrival_ns - r->start_ns > GATE_EXPIRY_NS) why = "expired";
     else if ((r->action = ag_command(text)) == AG_ACT_NONE) why = "not-a-command";
+    else if (ag_reduces_risk(r->action)) { /* declining "slower" would be the unsafe side: no check */
+        d.reason = D_ALLOW;
+        why = "reduces-risk";
+    }
     else if (g->wait) {
         r->phase = RQ_WAITING;
         r->tr_ns = arrival_ns;
