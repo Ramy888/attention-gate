@@ -212,3 +212,8 @@ one reading landed inside it and came out CLOSED (eyes down lift the blink score
 isolated blink and allowed. That is the blink-forgiven cause, which go requires to be 0. **Verdict: on the
 pre-registered labels criterion 2 passes (0 wrong allows everywhere); on the corrected labels it fails by one
 request in the unloaded QNX run.** Nothing was retuned; D is now spent as a held-out session. Decision is the owner's.
+
+**Owner's decision (Dec 8): accept and move on.** The one miss is reported as a known limit: a look-down shorter
+than the gap between readings (~0.6-0.7 s) can look exactly like a blink (blinks also score eyes-down 0.67-0.84 in
+the tuning set), so `decide()` may forgive it. Headline: held-out D on QNX, 95 of 96 should-refuse commands refused
+(naive gate: 74 of 96) and 184 of 199 should-allow commands allowed. No re-test; feature work starts Dec 9.
