@@ -84,7 +84,7 @@ def main():
     for l in open(os.path.join(run, "requests.out")):
         if not l.startswith("REQ"):
             continue
-        _, rid, ts, ttr, _, dec, why = l.split()
+        _, rid, ts, ttr, _, dec, why = l.split()[:7]  # an 8th field (the word) since Dec 9
         ts, ttr = int(ts), int(ttr)
         a, b = max(bisect.bisect_right(fcap, ts) - 1, 0), bisect.bisect_right(fcap, ttr)
         if b <= a or not (in_part(fidx[a]) and in_part(fidx[b - 1])):

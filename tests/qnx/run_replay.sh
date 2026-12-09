@@ -12,11 +12,12 @@
 # In the equal setting sshd is starved: start it detached (nohup sh run_replay.sh ... > replay.log 2>&1 &) and
 # collect the logs after it ends.
 # Run as qnxuser in a directory holding the binaries, frame_source, watcher.py, requests.py and face.task:
-#   sh run_replay.sh <frames.rgb> <limits.lock> [none|prio|equal]   then on the Mac: tools/replay/score.py
+#   sh run_replay.sh <frames.rgb> <limits.lock> [none|prio|equal] [music|go]   then on the Mac: tools/replay/score.py
+#   ("go" = demo words resume/faster/slower/cancel, same request timing; not for scored runs)
 cd "$(dirname "$0")"
 # The script itself must outrank the hogs (RR 20 in the equal setting), or it stalls until they stop.
 [ -z "$AG_TOP" ] && AG_TOP=1 exec on -p 40r sh "$0" "$@"
-FR=$1 LK=$2 MODE=${3:-none}
+FR=$1 LK=$2 MODE=${3:-none} WORDS=${4:-music}
 lim() { sed -n "s/^$1=//p" "$LK"; }
 case $MODE in
   prio)  RES="-p 28f" PLAY="-p 27f" GATE="-p 30f -C 3" BR="-p 29f -C 3" FS="-p 26f" W="-p 20f" HOG="-p 5r" ;;
@@ -52,7 +53,7 @@ sleep 3
 pidin -f aNpPl > $D/pidin-during.txt 2>/dev/null   # proof of the priorities and CPUs in effect
 # one pass of the file (N frames at 10 fps) minus what already played, minus the last request's length
 T=$(( N / 10 - $(grep -c '^FRAME' $D/frames.out) / 10 - 8 ))
-on -p 40r python3 requests.py "$T" > $D/requests.out 2>&1
+on -p 40r python3 requests.py "$T" "$WORDS" > $D/requests.out 2>&1
 sleep 8
 [ -n "$HOGS" ] && kill $HOGS
 kill $FPID; slay -f python3 2>/dev/null; slay -f bridge gatekeeper player 2>/dev/null

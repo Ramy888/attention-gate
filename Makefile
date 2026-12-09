@@ -1,6 +1,7 @@
 # make test : unit tests on the host (Mac or Linux), no QNX needed
 # make lib  : src/decide.c as a shared library for the threshold sweep (tools/sweep/sweep.py)
 # make qnx  : QNX 8.0 x86_64 binaries into out/, built in the qnx-build Docker container
+# make hero : the hero frame renderer for the Mac (writes a PPM; the QNX build shows it on Screen)
 # make judge: about a minute, no QNX needed: unit tests, the QNX chain checks as recorded, the independent
 #             Checker over every recorded QNX run in evidence/, and proof that the Checker catches forged logs
 CFLAGS = -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -O2
@@ -28,6 +29,15 @@ qnx:
 	  $$Q -o out/qnx/bridge src/bridge.c $(CORE) -lsocket && \
 	  $$Q -o out/qnx/player src/player.c'
 
+HERO = src/hero/hero.c src/hero/canvas.c
+
+hero: out/hero
+
+out/hero: $(HERO) src/hero/*.h src/hero/stb_impl.c
+	@mkdir -p out
+	$(CC) -O2 -w -c -o out/stb_impl.o src/hero/stb_impl.c
+	$(CC) $(CFLAGS) -o $@ $(HERO) out/stb_impl.o -lm
+
 judge: out/test_gate
 	@echo "== 1. Unit tests: the gate rule and the Gatekeeper core, built and run on this machine"
 	@./out/test_gate
@@ -39,4 +49,4 @@ judge: out/test_gate
 	@echo; echo "== 4. The Checker catches forged logs (six forgeries of evidence/replay-D-none)"
 	@sh tools/checker/tamper_test.sh evidence/replay-D-none limits.lock
 
-.PHONY: test lib qnx judge
+.PHONY: test lib qnx judge hero
