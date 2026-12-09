@@ -38,6 +38,10 @@ typedef struct {
 } rq_t;
 typedef struct { char id[40]; int action; uint64_t at; } act_t;
 
+/* Latin-1 bytes the font draws as degree and middle dot. Only ever passed through %s: QNX's printf parses the
+ * format as multibyte text and stops at a stray byte (seen on the first QNX render). */
+static const char DEG[] = "\xb0", DOT[] = "\xb7";
+
 static rd_t rd[MAXR];
 static int nrd;
 static rq_t rq[MAXQ];
@@ -214,8 +218,8 @@ static void driver_tile(canvas_t *c, int x, int y, int w, int h, const rd_t *r) 
     pill(c, x + (w - canvas_text_width(FONT_BOLD, 20, s) - 26) / 2, y + h - 104, 40, 20, col, s);
     char line[96] = "";
     if (r && r->has_pose)
-        snprintf(line, sizeof line, "head %.0f\xb0 %s  \xb7  %.0f\xb0 %s", fabs(r->yaw), /* Latin-1 bytes */
-                 r->yaw >= 0 ? "left" : "right", fabs(r->pitch), r->pitch >= 0 ? "down" : "up");
+        snprintf(line, sizeof line, "head %.0f%s %s  %s  %.0f%s %s", fabs(r->yaw), DEG, r->yaw >= 0 ? "left" : "right",
+                 DOT, fabs(r->pitch), DEG, r->pitch >= 0 ? "down" : "up");
     canvas_text(c, FONT_REGULAR, 16, (int)cx, y + h - 34, 1, MUTED, line);
 }
 
@@ -269,8 +273,8 @@ static void cluster_tile(canvas_t *c, int x, int y, int w, int h, uint64_t t, co
         if (act[i].at > t) continue;
         switch (act[i].action) {
         case 4: cruise = 1; break;
-        case 5: speed += 5; break;
-        case 6: speed -= 5; break;
+        case 5: speed = speed + 5 > 120 ? 120 : speed + 5; break; /* simulated limits 50-120 km/h */
+        case 6: speed = speed - 5 < 50 ? 50 : speed - 5; break;
         case 7: cruise = 0; break;
         }
     }
@@ -290,7 +294,7 @@ static void checker_tile(canvas_t *c, int x, int y, int w, int h, uint64_t t, co
     for (int i = 0; i < nrq; i++)
         if (rq[i].decided && rq[i].td <= t) *(rq[i].allow ? &allowed : &declined) += 1;
     char s[96];
-    snprintf(s, sizeof s, "%d allowed  \xb7  %d declined so far", allowed, declined);
+    snprintf(s, sizeof s, "%d allowed  %s  %d declined so far", allowed, DOT, declined);
     canvas_text(c, FONT_SEMIBOLD, 22, x + 22, y + 80, 0, TEXT, s);
     canvas_text(c, FONT_REGULAR, 16, x + 22, y + 112, 0, MUTED, "every decision is logged before anything acts");
     if (checker && *checker) {

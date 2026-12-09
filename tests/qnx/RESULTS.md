@@ -230,3 +230,8 @@ the tuning set), so `decide()` may forgive it. Headline: held-out D on QNX, 95 o
 - The Checker catches all six forged copies of a D log (`tools/checker/tamper_test.sh`).
 - `make judge` (no QNX needed, under a second): unit tests, the recorded chain checks, the Checker over `evidence/`,
   the forgery test.
+- Hero frame (Dec 9): `docs/hero.png` is a QNX `screenshot` of `hero` on Screen in the VM, drawn from the QNX
+  replay of the Dec 8 session A with the demo words (`run_replay.sh A.rgb limits.lock none go`; a demo run, not
+  scored). That run: 281 decisions, Checker 0 violations; logs in `evidence/replay-A-go/` (the picture regenerates
+  from them with `make hero && ./out/hero evidence/replay-A-go --pick faster --out x.ppm`). QNX's printf stops at
+  non-ASCII bytes in a format string, so the degree sign and middle dot are passed through %s.
