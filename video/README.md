@@ -1,0 +1,88 @@
+# Demo video plan: Attention Gate (QNX Global Hackathon)
+
+Built on the house template (beats, kit, Remotion pipeline). Rules from Devpost: under 3:00, English, shows the
+project working; the description points at the QNX proof. Target **2:40**, hard cap 2:55.
+
+Status: **draft for approval** (checkpoint 1: plan, numbers and script). Nothing paid runs before it.
+
+## The one line
+
+**AI watches the driver. A plain C rule on QNX decides, and it refuses to act on evidence it cannot prove is fresh.**
+
+## Beats
+
+| # | Time | On screen | Source of the footage |
+|---|---|---|---|
+| 0 Cold open | 0:00-0:08 | The driver (Ramy) glances down at a phone and says "faster". Cut to the hero panel: **DECLINED**, "looked down". | Live camera session (S1), hero rendered from that run's QNX logs |
+| 1 Aha | 0:08-0:24 | Same driver, eyes on the road, "faster": **ALLOWED**. Then "slower" while looking away: allowed, never held. Lower third: "Attention Gate · runs on QNX 8.0". | S1 |
+| 2 Core flow | 0:24-0:54 | Zoom into the hero's timeline: the request window from voice onset, each reading a tick with its capture time, the one that broke the rule highlighted. Second shot: a blink forgiven, a frozen camera declined (UNKNOWN). | Hero frames rendered from S1 logs and from `evidence/faults-frozen` |
+| 3 Proof | 0:54-1:14 | Number cards counting up (see the numbers sheet). The naive gate beside ours. | Cards; source lines from `tests/qnx/RESULTS.md` |
+| 4 How it works | 1:14-1:38 | Animated diagram: Watcher → `/dev/attention` → Gatekeeper ← Bridge ← Listener; Gatekeeper → car; Checker reading the logs. QNX feature named on each node. | Remotion SVG, from the README diagram |
+| 5 QNX, where judges score it | 1:38-2:22 | (a) Load: 4 CPU hogs; with priorities the gate keeps up, at equal priority it starves (bar pair + `pidin` capture). (b) Security policy: the intruder before (the car acts on a forged "faster") and after (refused); terminal cards. (c) Kill the Watcher: declines within 3 s. (d) The Checker catching a forged log. | Terminal cards from saved captures in `evidence/` and a re-run of `run_sealed.sh doors` |
+| 6 Breadth | 2:22-2:32 | "The same gate fits a robot's go, a pump, a crane." One card. | Card. **Cut first.** |
+| 7 Close | 2:32-2:42 | The one line, then the end card: repo URL, "Automotive & Mobility", "QNX 8.0 · resource manager · message passing · real-time priorities · security policy · Screen". Hold 5 s. | Card |
+
+Cut order when over time: beat 6, then (d) in beat 5, then the blink shot in beat 2, then holds.
+
+## Numbers sheet (every on-screen number; source in brackets)
+
+| Number | Value | Source |
+|---|---|---|
+| Held-out D, should-refuse requests refused | 95 / 96 | RESULTS.md "One-sitting sessions", QNX replay of D unloaded, corrected labels |
+| Naive gate on the same logs | 74 / 96 | same table (22 wrong allows) |
+| Should-allow requests allowed | 184 / 199 | same run (15 false declines, 7.5%) |
+| Faults declined, chain recovers | 30 / 30 | `evidence/faults-frozen/transcript.txt` |
+| Decline time after a fault | under 3.1 s (bound 3.5 s) | same transcript |
+| False declines under load: priorities vs equal | 9.3% vs 47% | RESULTS.md replay/load table, session A, **Dec 6 lock: re-run on D with today's lock before the video** |
+| Wrong allows under load | 0 in every setting | same |
+| Sealed chain, live frames | 0 / 17 wrong allows, 96 decisions | `evidence/sealed-live/` |
+| Checker violations | 0 over every recorded QNX run | `make judge` |
+| Forged logs caught | 6 / 6 | `tools/checker/tamper_test.sh` |
+| Reading rate | about 1 every 0.6 s | RESULTS.md timing |
+
+## Script (draft; ~1,550 characters, 20 lines at ~12 characters per second of slot)
+
+| # | Slot | Narration | On screen |
+|---|---|---|---|
+| L01 | 0:00.5-0:05 | You glance at your phone and say: faster. | S1 glance, "faster" |
+| L02 | 0:05-0:08 | Should the car listen? | DECLINED · looked down |
+| L03 | 0:08.5-0:15 | Attention Gate acts only if it can prove you were watching the road. | S1 forward, "faster" → ALLOWED |
+| L04 | 0:15-0:21 | The whole time you were asking, not just the moment it heard you. | window bar fills from voice onset |
+| L05 | 0:21-0:24 | Slower and cancel always pass. | "slower" while away → ALLOWED · reduces risk |
+| L06 | 0:24.5-0:32 | The camera's AI turns each frame into a reading: forward, away, eyes closed, or unknown. | readings ticking onto the timeline |
+| L07 | 0:32-0:40 | Each reading keeps its frame's capture time, so a late or repeated frame never looks current. | capture-time labels, a repeated frame greyed |
+| L08 | 0:40-0:47 | The window opens when your voice begins, and the decision waits for one more reading. | onset marker, the reading after the transcript |
+| L09 | 0:47-0:54 | Anything missing, late or frozen is a no. You just ask again. | frozen camera → UNKNOWN → DECLINED |
+| L10 | 0:54.5-1:03 | On a session held out from tuning, it refused ninety-five of ninety-six commands it should have refused. | 95/96 counter; naive 74/96 beside it |
+| L11 | 1:03-1:08 | A gate checking only the latest reading: seventy-four. | naive bar |
+| L12 | 1:08-1:14 | Every fault we threw at it, it declined, then recovered. | 30/30 |
+| L13 | 1:14.5-1:24 | The AI runs on QNX, but it doesn't decide. A plain C rule does. | diagram: Watcher → /dev/attention → Gatekeeper |
+| L14 | 1:24-1:38 | Readings go through a resource manager only the Watcher may write to; requests and decisions travel by QNX message passing, every wait with a timeout. | nodes light up with "resource manager", "MsgSend", "TimerTimeout" |
+| L15 | 1:38.5-1:50 | Under heavy CPU load, real-time priorities keep the gate on time. At equal priority, the AI starves, and false declines jump to forty-seven percent. | bars 9% vs 47%, `pidin` card |
+| L16 | 1:50-2:00 | It still never allows wrongly. It just says no more often. | "0 wrong allows" in both |
+| L17 | 2:00-2:12 | Without a security policy, any process could make the car act on a forged command. With one, only the Gatekeeper can reach the car. | terminal: REACHED player → REFUSED |
+| L18 | 2:12-2:22 | And a separate checker re-verifies every decision from QNX's own logs, and catches forged ones. | Checker output, 6/6 caught |
+| L19 | 2:22-2:32 | The same gate fits any command that should only run while someone is watching. | robot go, pump, crane (cut first) |
+| L20 | 2:32.5-2:38 | AI watches the driver. A plain C rule on QNX decides. | the line, then the end card |
+
+Before recording the voice: check characters per second with a script over this table, and recount L15 (the
+longest line).
+
+## Footage to capture
+
+1. **S1, live camera session (needs Ramy at the Mac, ~10 min):** `tools/live/drive.sh` on the sealed chain, plus
+   a camera recording of the driver for the video (kept in `~/attention-gate-private/`, never committed). Cues to
+   act: glance at a phone + "faster"; forward + "faster"; look left + "slower"; blink; forward + "resume". Ramy
+   consented to his face in the demo video only.
+2. **Hero frames:** add a mode to `hero` that renders one PPM per video frame over a time range of a run's logs
+   (the picture the QNX Screen window showed, frame-exact), plus one real capture of the QNX Screen window so the
+   video shows it is QNX.
+3. **Terminal captures:** `run_sealed.sh doors` before and after, `run_faults.sh`, `make judge`, `pidin` under
+   load: all already saved in `evidence/` or re-run and saved as text, never typed by hand.
+
+## Open decisions for Ramy
+
+- **Voice:** Cartesia (cancelled, may still work) in your cloned voice, ElevenLabs (your voice must be cloned
+  there first, paid), or captions only with music. Every paid run is asked first with the bill.
+- **Face:** you on camera in the cold open and aha beats (S1), as agreed for the demo video only.
+- **Music:** a free track (YouTube Audio Library or Pixabay) unless you want a generated one.
