@@ -231,8 +231,10 @@ the tuning set), so `decide()` may forgive it. Headline: held-out D on QNX, 95 o
 - `make judge` (no QNX needed, under a second): unit tests, the recorded chain checks, the Checker over `evidence/`,
   the forgery test.
 - Hero frame (Dec 9): `docs/hero.png` is a QNX `screenshot` of `hero` on Screen in the VM, drawn from the QNX
-  replay of the Dec 8 session A with the demo words (`run_replay.sh A.rgb limits.lock none go`; a demo run, not
-  scored). That run: 281 decisions, Checker 0 violations; logs in `evidence/replay-A-go/` (the picture regenerates
+  replay of the Dec 8 session A with the demo words (`run_replay.sh A.rgb limits.lock none go`). Scored on Dec 10
+  (`score.py` now leaves out "slower" and "cancel", which are allowed whatever the attention, 139 of them, 0
+  declined): faster/resume wrong allows **0/57**, false declines 11/65 (16.9%); the naive gate on the same run
+  wrongly allows 11/57. That run: 281 decisions, Checker 0 violations; logs in `evidence/replay-A-go/` (the picture regenerates
   from them with `make hero && ./out/hero evidence/replay-A-go --pick faster --out x.ppm`). QNX's printf stops at
   non-ASCII bytes in a format string, so the degree sign and middle dot are passed through %s.
 

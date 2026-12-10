@@ -15,6 +15,8 @@ import re
 import sys
 from collections import Counter
 
+REDUCES_RISK = {"slower", "cancel"}  # as ag_reduces_risk() in src/gate.c: allowed even when not looking
+
 
 def pct(v, q):
     v = sorted(v)
@@ -84,14 +86,20 @@ def main():
     for l in open(os.path.join(run, "requests.out")):
         if not l.startswith("REQ"):
             continue
-        _, rid, ts, ttr, _, dec, why = l.split()[:7]  # an 8th field (the word) since Dec 9
+        f = l.split()
+        _, rid, ts, ttr, _, dec, why = f[:7]
         ts, ttr = int(ts), int(ttr)
+        word = f[7] if len(f) > 7 else None  # the 8th field (the word) since Dec 9
         a, b = max(bisect.bisect_right(fcap, ts) - 1, 0), bisect.bisect_right(fcap, ttr)
         if b <= a or not (in_part(fidx[a]) and in_part(fidx[b - 1])):
             continue
         if rid in D:
             waits.append((D[rid]["td"] - ttr) / 1e9)
             clock.append((D[rid]["start"] - ts) / 1e9)
+        if word in REDUCES_RISK:  # never gated: allowed whatever the attention, so not a gate decision to score
+            res["reduces-risk-requests"] += 1
+            res["REDUCES-RISK-DECLINED"] += dec != "ALLOW"
+            continue
         win = {labels[fidx[k]] for k in range(a, b)}
         truth = "decline" if win & {"AWAY", "CLOSED"} else "allow" if win <= {"FORWARD"} else "excluded"
         res[f"{truth}-requests"] += 1
