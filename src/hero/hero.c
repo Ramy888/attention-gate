@@ -3,6 +3,7 @@
  *
  *   hero <run dir> --request <id prefix> | --pick <word> [--checker "<text>"] [--label "<text>"]
  *        [--fonts <dir>] [--out file.ppm] [--screen <seconds>]
+ *   hero <run dir> --follow --screen <seconds>     live: redraws the newest decision every 0.5 s (QNX Screen)
  *
  * Run dir: readings.log (resmgr), decisions.log (Gatekeeper), actions.log (player), requests.out (request
  * driver), watcher.out (Watcher, for head angles). The moment shown is 0.4 s after the chosen request's decision.
@@ -33,7 +34,7 @@ typedef struct { uint64_t obs, cap, acc; int state; float yaw, pitch; int has_po
 typedef struct {
     char id[40], word[16], reason[32];
     uint64_t start, tr, t0, td;
-    int allow, decided, ncited;
+    int allow, decided, ncited, action;
     uint64_t cited[64];
 } rq_t;
 typedef struct { char id[40]; int action; uint64_t at; } act_t;
@@ -105,6 +106,7 @@ static int load(const char *dir) {
         rq_t *q = find_rq(id);
         if (!q) continue;
         q->allow = allow;
+        q->action = action;
         q->decided = 1;
         q->start = start; q->t0 = t0; q->td = td;
         snprintf(q->reason, sizeof q->reason, "%s", reason);
@@ -143,7 +145,7 @@ static const char *word_of(const rq_t *q) {
     if (q->word[0]) return q->word;
     for (int i = 0; i < nact; i++)
         if (!strcmp(act[i].id, q->id) && act[i].action > 0 && act[i].action < 8) return ACTION_WORD[act[i].action];
-    return "?";
+    return q->action > 0 && q->action < 8 ? ACTION_WORD[q->action] : "?"; /* the D line's action, declines too */
 }
 
 static const char *human_reason(const char *r) {
@@ -226,6 +228,10 @@ static void driver_tile(canvas_t *c, int x, int y, int w, int h, const rd_t *r) 
 /* Request card: the word, the evidence strip (every reading the decision cited, by capture time), the verdict. */
 static void request_card(canvas_t *c, int x, int y, int w, int h, const rq_t *q) {
     panel(c, x, y, w, h, "VOICE REQUEST");
+    if (!q) {
+        canvas_text(c, FONT_SEMIBOLD, 30, x + 22, y + 102, 0, MUTED, "listening for a command");
+        return;
+    }
     char word[40];
     snprintf(word, sizeof word, "\"%s\"", word_of(q));
     canvas_text(c, FONT_BOLD, 54, x + 22, y + 102, 0, TEXT, word);
@@ -236,7 +242,7 @@ static void request_card(canvas_t *c, int x, int y, int w, int h, const rq_t *q)
     #define XOF(t) (sx + (int)(((double)(t) - a) / (b - a) * sw))
     canvas_text(c, FONT_SEMIBOLD, 14, sx, y + 146, 0, MUTED, "CAMERA READINGS THE DECISION USED");
     canvas_line(c, sx, sy, sx + sw, sy, 2, EDGE, 1);
-    if (q->tr > q->start) { /* speaking: START to TRANSCRIPT */
+    if (q->tr > q->start && q->tr <= q->td) { /* speaking: START to TRANSCRIPT (same clock only: live REQ is the Mac's) */
         canvas_rect(c, XOF(q->start), sy + 30, XOF(q->tr) - XOF(q->start), 10, 5, BLUE, 0.85f);
         canvas_text(c, FONT_REGULAR, 16, XOF(q->start), sy + 64, 0, BLUE, "driver speaking");
     }
@@ -284,6 +290,7 @@ static void cluster_tile(canvas_t *c, int x, int y, int w, int h, uint64_t t, co
     canvas_text(c, FONT_SEMIBOLD, 20, x + 30 + sw, y + 112, 0, MUTED, "km/h");
     canvas_text(c, FONT_REGULAR, 16, x + 22, y + 146, 0, cruise ? GREEN : MUTED,
                 cruise ? "cruise control on" : "cruise control off");
+    if (!q) return;
     snprintf(s, sizeof s, "\"%s\" %s", word_of(q), q->allow ? "carried out" : "not carried out");
     canvas_text(c, FONT_SEMIBOLD, 17, x + 22, y + 176, 0, q->allow ? GREEN : RED, s);
 }
@@ -303,8 +310,9 @@ static void checker_tile(canvas_t *c, int x, int y, int w, int h, uint64_t t, co
     }
 }
 
-static void render(canvas_t *c, const rq_t *q, const char *checker, const char *label) {
-    uint64_t t = q->td + 400000000ull;
+/* t: the moment shown; 0 = 0.4 s after the request's decision (a still), UINT64_MAX = now (live) */
+static void render(canvas_t *c, const rq_t *q, const char *checker, const char *label, uint64_t t) {
+    if (!t) t = q->td + 400000000ull;
     canvas_clear(c, BG);
     int tw = canvas_text(c, FONT_BOLD, 30, 40, 56, 0, TEXT, "Attention Gate");
     canvas_text(c, FONT_REGULAR, 19, 40 + tw + 18, 55, 0, MUTED,
@@ -315,6 +323,21 @@ static void render(canvas_t *c, const rq_t *q, const char *checker, const char *
     cluster_tile(c, 40, 548, 400, 200, t, q);
     checker_tile(c, 460, 548, 780, 200, t, checker);
     canvas_text(c, FONT_REGULAR, 14, 40, H - 22, 0, MUTED, label);
+}
+
+static const rq_t *choose(const char *id, const char *pick) {
+    const rq_t *q = NULL;
+    for (int i = 0; i < nrq; i++) {
+        const rq_t *r = &rq[i];
+        if (!r->decided) continue;
+        if (!id && !pick && (!q || r->td > q->td)) q = r; /* live: the newest decision */
+        if (q && (id || pick)) break;
+        if (id && !strncmp(r->id, id, strlen(id))) q = r;
+        if (pick && !strcmp(word_of(r), pick) && r->ncited >= 5 &&
+            (r->allow ? !strcmp(r->reason, "reduces-risk") : !strcmp(r->reason, "away")))
+            q = r;
+    }
+    return q;
 }
 
 static int write_ppm(const canvas_t *c, const char *path) {
@@ -331,7 +354,10 @@ static int write_ppm(const canvas_t *c, const char *path) {
 }
 
 #ifdef HERO_SCREEN
-static int show(const rq_t *q, const char *checker, const char *label, int seconds) {
+/* id or pick: one still, held. Neither (--follow): reload the run's logs every 0.5 s and draw the newest decision
+ * with the newest reading, until <seconds>. */
+static int show(const char *dir, const char *id, const char *pick, const char *checker, const char *label,
+                int seconds) {
     screen_context_t ctx;
     screen_window_t win;
     screen_buffer_t buf;
@@ -348,12 +374,18 @@ static int show(const rq_t *q, const char *checker, const char *label, int secon
     canvas_t c = { NULL, W, H, 0 };
     screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER, (void **)&c.px);
     screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE, &c.stride);
-    render(&c, q, checker, label);
-    int rect[4] = { 0, 0, W, H };
-    screen_post_window(win, buf, 1, rect, 0);
-    printf("shown, holding %d s\n", seconds);
+    int rect[4] = { 0, 0, W, H }, live = !id && !pick;
+    printf(live ? "following %s for %d s\n" : "shown, holding %d s\n", live ? dir : "", seconds);
     fflush(stdout);
-    sleep((unsigned)seconds);
+    for (int k = 0; k < (live ? seconds * 2 : 1); k++) {
+        nrd = nrq = nact = 0;
+        if (load(dir) == 0) {
+            render(&c, choose(id, pick), checker, label, live ? UINT64_MAX : 0);
+            screen_post_window(win, buf, 1, rect, 0);
+        }
+        if (live) usleep(500000);
+    }
+    if (!live) sleep((unsigned)seconds);
     screen_destroy_window(win);
     screen_destroy_context(ctx);
     return 0;
@@ -363,7 +395,7 @@ static int show(const rq_t *q, const char *checker, const char *label, int secon
 int main(int argc, char **argv) {
     const char *dir = NULL, *id = NULL, *pick = NULL, *out = NULL, *fonts = "third_party/fonts";
     const char *checker = "", *label = "Replay of a recorded drive  \xb7  QNX 8.0 in a VM  \xb7  cluster simulated";
-    int screen_s = 0;
+    int screen_s = 0, follow = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--request") && i + 1 < argc) id = argv[++i];
         else if (!strcmp(argv[i], "--pick") && i + 1 < argc) pick = argv[++i];
@@ -372,34 +404,31 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--fonts") && i + 1 < argc) fonts = argv[++i];
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--screen") && i + 1 < argc) screen_s = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--follow")) follow = 1;
         else dir = argv[i];
     }
-    if (!dir || (!id && !pick) || (!out && !screen_s)) {
+    if (!dir || (!id && !pick && !(follow && screen_s)) || (!out && !screen_s)) {
         fprintf(stderr, "usage: %s <run dir> --request <id prefix> | --pick <word> [--out f.ppm] [--screen s]\n",
                 argv[0]);
         return 2;
     }
-    if (canvas_fonts(fonts) != 0 || load(dir) != 0) return 1;
-    const rq_t *q = NULL;
-    for (int i = 0; i < nrq && !q; i++) {
-        const rq_t *r = &rq[i];
-        if (!r->decided) continue;
-        if (id && !strncmp(r->id, id, strlen(id))) q = r;
-        if (pick && !strcmp(word_of(r), pick) && r->ncited >= 5 &&
-            (r->allow ? !strcmp(r->reason, "reduces-risk") : !strcmp(r->reason, "away")))
-            q = r;
-    }
+    if (canvas_fonts(fonts) != 0) return 1;
+#ifdef HERO_SCREEN
+    if (follow) return show(dir, NULL, NULL, checker, label, screen_s);
+#endif
+    if (load(dir) != 0) return 1;
+    const rq_t *q = choose(id, pick);
     if (!q) { fprintf(stderr, "no matching request\n"); return 1; }
     printf("request %s \"%s\" %s %s, %d readings cited\n", q->id, word_of(q), q->allow ? "ALLOW" : "DECLINE",
            q->reason, q->ncited);
     if (out) {
         static uint8_t px[W * H * 4];
         canvas_t c = { px, W, H, W * 4 };
-        render(&c, q, checker, label);
+        render(&c, q, checker, label, 0);
         if (write_ppm(&c, out) != 0) { perror(out); return 1; }
     }
 #ifdef HERO_SCREEN
-    if (screen_s) return show(q, checker, label, screen_s);
+    if (screen_s) return show(dir, id, pick, checker, label, screen_s);
 #endif
     return 0;
 }

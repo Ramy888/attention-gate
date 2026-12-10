@@ -19,3 +19,4 @@ __pycache__/
 tools/qnx-setup-*.run
 tools/docker-mac/
 /qnx/
+models/

@@ -4,6 +4,6 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 in_container="/home/$(id -un)${here#"$HOME"}"
 docker exec -w "$in_container" qnx-build bash -lc 'source ~/qnx800/qnxsdp-env.sh >/dev/null && mkdir -p out &&
-  qcc -Vgcc_ntox86_64 -Wall -Wextra -Werror -O2 -o out/frame_source frame_source.c &&
+  qcc -Vgcc_ntox86_64 -Wall -Wextra -Werror -O2 -o out/frame_source frame_source.c -lsocket &&
   qcc -Vgcc_ntox86_64 -Wall -Wextra -Werror -O2 -o out/trace_user trace_user.c'
 echo "built: $here/out/frame_source $here/out/trace_user"

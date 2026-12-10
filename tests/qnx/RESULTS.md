@@ -235,3 +235,29 @@ the tuning set), so `decide()` may forgive it. Headline: held-out D on QNX, 95 o
   scored). That run: 281 decisions, Checker 0 violations; logs in `evidence/replay-A-go/` (the picture regenerates
   from them with `make hero && ./out/hero evidence/replay-A-go --pick faster --out x.ppm`). QNX's printf stops at
   non-ASCII bytes in a format string, so the degree sign and middle dot are passed through %s.
+
+## Dec 10: live path over the network (no camera or mic yet)
+
+The QNX frame source gained a live input (`frame_source tcp:<port>`): each arriving frame drives the loop, capture
+time is the arrival time, and whole frames queued behind a newer one are skipped and counted (`SKIP n`), so a queue
+never publishes an old picture as fresh; end of stream publishes nothing further. The Mac side:
+`tools/live/send_frames.py` (camera through the recordings' exact crop, or a .rgb file paced at 10 fps) and
+`tools/live/listen.py` (START at voice onset from audio energy; Vosk small-en, offline, grammar limited to
+resume/faster/slower/cancel, gives the TRANSCRIPT word; audio never stored or sent).
+
+Listener alone, 50 `say` words in a WAV, no network (`make_test_wav.py`): 50/50 words right; energy onset within
+-15..+22 ms of the true voice start; Vosk's word start 30-90 ms before the onset.
+
+Network run (`evidence/live-D/`, `run_live.sh`): session D-2026-12-08 streamed from the Mac over TCP (5179 frames
+in 517.8 s, 49 skipped as queued), requests.py on QNX as in the replays, plus the Listener playing the 50 words from
+the Mac over UDP at the same time.
+- Checker: 344 decisions, **0 violations** (allow 166, reduces-risk 25, rule declines 153).
+- Listener's 50 requests: all decided (43 allowed, 7 declined, 0 lost). Voice onset to START sent: median 63 ms,
+  max 128 ms (the lock's onset tolerance is 400 ms). TRANSCRIPT to DECISION on the Mac: slower/cancel median 14 ms
+  (max 76); gated words median 1810 ms, p90 2412, max 2741 (the Gatekeeper waits for a camera reading taken after
+  the request).
+- The Watcher made 491 readings against 818 in the replay of the same session: the Mac was under load (load average
+  ~15, other work running), so the emulated Watcher ran slower. The gate declined the affected requests for stale or
+  missing readings (stale 17, stale-at-onset 7, gap 2), which is the designed fail-safe, not a wrong allow.
+- Pitfalls fixed on the way: QNX needs `-lsocket`; the chain started with plain `nohup ... &` over ssh vanished after
+  the session closed, so it is launched as `(nohup sh run_live.sh ... &)`.
