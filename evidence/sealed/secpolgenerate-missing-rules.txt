@@ -1,0 +1,40 @@
+# === Rules for type bridge_t ============
+allow bridge_t self:ability {
+    nonroot
+    channel_connect:attn_t,player_t
+};
+
+# === Rules for type default ============
+allow default self:ability {
+    nonroot
+    setuid:0
+    setgid:0
+    xprocess_query:0,20-22,24,30,33,36,40,49-50,521
+    channel_connect:attn_t,gate_t,player_t
+};
+
+# === Rules for type frames_t ============
+allow frames_t self:ability {
+    nonroot
+    channel_connect:attn_t,gate_t,player_t
+};
+
+# === Rules for type gate_t ============
+allow gate_t self:ability {
+    nonroot
+    channel_connect:gate_t
+};
+
+# === Rules for type intruder_t ============
+allow intruder_t self:ability {
+    nonroot
+    channel_connect:attn_t,gate_t,player_t
+};
+
+# === Rules for type watcher_t ============
+allow watcher_t self:ability {
+    nonroot
+    channel_connect:gate_t,player_t
+    iofunc/exec
+};
+

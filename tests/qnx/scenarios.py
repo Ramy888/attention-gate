@@ -15,6 +15,18 @@ import time
 import uuid
 
 RUN = "run"
+# Sealed chain (run_sealed.sh, run as root): each process starts with its own type from this compiled policy, the
+# Watcher as uid 1001 (the resmgr's writer), the others as qnxuser.
+SEAL = os.environ.get("AG_SEAL")
+TYPES = {"player": "player_t", "gatekeeper": "gate_t", "bridge": "bridge_t", "watcher": "watcher_t"}
+
+
+def launch(name, argv):
+    if not SEAL:
+        return argv
+    t = ["-S", SEAL, "-T", TYPES[name]] if name in TYPES else []
+    return ["on", *t, "-u", "1001" if name == "watcher" else "1000", *argv]
+
 ARGS = {"player": [f"{RUN}/actions.log"], "gatekeeper": [f"{RUN}/decisions.log", *sys.argv[1:]], "bridge": []}
 WAIT = sys.argv[4:5] == ["1"]
 F = float(sys.argv[1]) if len(sys.argv) > 1 else 2.0
@@ -25,7 +37,7 @@ results = []
 def up(name):
     out = open(f"{RUN}/{name}.out", "a")
     before = open(f"{RUN}/{name}.out").read().count("READY")
-    procs[name] = subprocess.Popen([f"./{name}", *ARGS[name]], stdout=out, stderr=subprocess.STDOUT)
+    procs[name] = subprocess.Popen(launch(name, [f"./{name}", *ARGS[name]]), stdout=out, stderr=subprocess.STDOUT)
     for _ in range(50):
         if open(f"{RUN}/{name}.out").read().count("READY") > before:
             return
@@ -42,7 +54,7 @@ def down(name):
 
 def watcher(on):
     if on:
-        procs["watcher"] = subprocess.Popen(["python3", "watcher_stub.py", f"{RUN}/state"])
+        procs["watcher"] = subprocess.Popen(launch("watcher", ["python3", "watcher_stub.py", f"{RUN}/state"]))
     else:
         procs["watcher"].kill()
         procs["watcher"].wait()

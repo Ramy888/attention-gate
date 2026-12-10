@@ -1,0 +1,41 @@
+READY bridge udp=5600 pid=1142828
+READY attn_gate pid=1142829 chid=1 attach_chid=1 F=2.50 G=3.00 onset=0.40 wait=1 replayed=0
+READY attn_player pid=1142823 chid=1 attach_chid=1 known=0
+READY /dev/attention writer_uid=1001 pid=1101861
+== untyped qnxuser
+REFUSED attn-write Operation not permitted
+REFUSED attn-read Operation not permitted
+REFUSED gate Operation not permitted
+REFUSED player Operation not permitted
+== intruder_t (uid 1000)
+REFUSED attn-write Operation not permitted
+REFUSED attn-read Operation not permitted
+REFUSED gate Operation not permitted
+REFUSED player Operation not permitted
+== frames_t (uid 1000)
+REFUSED attn-write Operation not permitted
+REFUSED attn-read Operation not permitted
+REFUSED gate Operation not permitted
+REFUSED player Operation not permitted
+== bridge_t (uid 1000)
+REFUSED attn-write Operation not permitted
+REFUSED attn-read Operation not permitted
+REACHED gate MsgSend 0, decision: no-start
+REFUSED player Operation not permitted
+== watcher_t (uid 1001)
+REACHED attn-write write returned 32
+REACHED attn-read opened
+REFUSED gate Operation not permitted
+REFUSED player Operation not permitted
+== gate_t (uid 1000)
+REFUSED attn-write Permission denied
+REACHED attn-read opened
+REFUSED gate Operation not permitted
+REACHED player MsgSend 0, player result 1 (the car acted on a forged FASTER)
+== untyped root
+REFUSED attn-write Permission denied
+REACHED attn-read opened
+REACHED gate MsgSend 0, decision: no-start
+REACHED player MsgSend 0, player result 2 (the car acted on a forged FASTER)
+== actions the player logged
+A 00000000-0000-4000-8000-0000000bad02 5 34362399092

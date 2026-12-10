@@ -1,0 +1,46 @@
+# Attention Gate security policy (QNX secpol). Every process of the chain runs with its own type, and a channel
+# can be reached only along the chain's own arrows:
+#     Watcher -> /dev/attention <- Gatekeeper <- Bridge (network)        Gatekeeper -> player (the car)
+# So the network-facing Bridge cannot reach the player or the readings, no process but the Gatekeeper can make the
+# car act, and only the Gatekeeper reads the readings; writing them is further limited to the Watcher's uid by the
+# resource manager itself. Only the Bridge may use the network: under a policy io-sock gives a socket only to a
+# type holding its network/jailroot ability (found Dec 10: secpolgenerate reported "ability id 90", which
+# procmgr_ability_lookup() names as network/jailroot).
+# Compile: secpolcompile -o attention_gate.bin attention_gate.pol   Push (root, once per boot): secpolpush <bin>
+# Start a process typed: on -S attention_gate.bin -T <type> -u <uid> <program>   (tests/qnx/run_sealed.sh)
+type attn_t;      # attn_resmgr: /dev/attention
+type watcher_t;   # the Watcher: writes readings
+type gate_t;      # the Gatekeeper: reads readings, decides, tells the player
+type bridge_t;    # the Bridge: UDP from the Mac, hands requests to the Gatekeeper
+type player_t;    # the player: the car functions (simulated)
+type frames_t;    # the frame source: shared memory only, no channel to anyone
+type intruder_t;  # a test agent: must reach nothing
+ability network/jailroot;  # io-sock's own (dynamic) ability
+
+allow attn_t self:ability { pathspace public_channel };
+allow_attach attn_t /dev/attention;
+allow gate_t self:ability { pathspace public_channel };
+allow_attach gate_t /dev/name/local/attn_gate;
+allow player_t self:ability { pathspace public_channel };
+allow_attach player_t /dev/name/local/attn_player;
+allow watcher_t self:ability { prot_exec };
+
+allow watcher_t attn_t:channel connect;
+allow gate_t attn_t:channel connect;
+allow bridge_t gate_t:channel connect;
+allow bridge_t self:ability { nonroot network/jailroot };  # nonroot: the Bridge runs as qnxuser
+allow gate_t player_t:channel connect;
+
+# A type needs at least one rule to be usable; these grant nothing that reaches another process.
+allow frames_t self:ability { srandom };
+allow intruder_t self:ability { srandom };
+
+# Debugging only, not part of the chain: secpolgenerate started after the push as this type reports any rule the
+# chain is missing in /dev/secpolgenerate/errors. The rules are the minimum the QNX security manual lists
+# ("System monitoring using secpolgenerate").
+type secpolgen_t;
+allow secpolgen_t self:ability {
+    nonroot pathspace mem_phys prot_exec interrupt:2147418112 io trace map_fixed public_channel
+};
+allow_attach secpolgen_t /dev/secpolgenerate/...;
+allow_attach secpolgen_t /dev/name/local/_tracelog;

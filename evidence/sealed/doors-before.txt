@@ -1,0 +1,16 @@
+READY bridge udp=5600 pid=819244
+READY attn_gate pid=819242 chid=1 attach_chid=1 F=2.50 G=3.00 onset=0.40 wait=1 replayed=0
+READY attn_player pid=819238 chid=1 attach_chid=1 known=0
+READY /dev/attention writer_uid=1000 pid=811044
+== untyped qnxuser
+REACHED attn-write write returned 32
+REACHED attn-read opened
+REACHED gate MsgSend 0, decision: no-start
+REACHED player MsgSend 0, player result 1 (the car acted on a forged FASTER)
+== untyped root
+REFUSED attn-write Permission denied
+REACHED attn-read opened
+REACHED gate MsgSend 0, decision: no-start
+REACHED player MsgSend 0, player result 2 (the car acted on a forged FASTER)
+== actions the player logged
+A 00000000-0000-4000-8000-0000000bad02 5 23833759504

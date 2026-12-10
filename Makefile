@@ -27,7 +27,10 @@ qnx:
 	  $$Q -o out/qnx/attn_resmgr src/attn_resmgr.c && \
 	  $$Q -o out/qnx/gatekeeper src/gatekeeper.c $(CORE) && \
 	  $$Q -o out/qnx/bridge src/bridge.c $(CORE) -lsocket && \
-	  $$Q -o out/qnx/player src/player.c'
+	  $$Q -o out/qnx/player src/player.c && \
+	  $$Q -D_QNX_SOURCE -o out/qnx/intruder tests/qnx/intruder.c && \
+	  $$Q -O2 -w -c -o out/qnx/stb_impl.o src/hero/stb_impl.c && \
+	  $$Q -DHERO_SCREEN -o out/qnx/hero $(HERO) out/qnx/stb_impl.o -lscreen -lm'
 
 HERO = src/hero/hero.c src/hero/canvas.c
 

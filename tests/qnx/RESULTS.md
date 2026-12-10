@@ -262,3 +262,43 @@ the Mac over UDP at the same time.
   missing readings (stale 17, stale-at-onset 7, gap 2), which is the designed fail-safe, not a wrong allow.
 - Pitfalls fixed on the way: QNX needs `-lsocket`; the chain started with plain `nohup ... &` over ssh vanished after
   the session closed, so it is launched as `(nohup sh run_live.sh ... &)`.
+
+## Dec 10: the sealed chain (QNX security policy, `policy/attention_gate.pol`)
+
+Every process of the chain runs with its own security type (`on -S <policy> -T <type> -u <uid>`), and a channel
+can be reached only along the chain's arrows: Watcher -> `/dev/attention` <- Gatekeeper <- Bridge, Gatekeeper ->
+player. The Watcher runs as uid 1001, the only uid `attn_resmgr` lets write readings. The policy is pushed at run
+time (`secpolpush`, once per boot) on the stock image. Evidence: `evidence/sealed/`.
+
+The intruder (`tests/qnx/intruder.c`) tries every door, printing the errno, under each type
+(`tests/qnx/run_sealed.sh doors`):
+
+| Process | write readings | read readings | Gatekeeper | player (the car) |
+|---|---|---|---|---|
+| any user process, **no policy** (before) | reached | reached | reached | **reached: the player acted on a forged FASTER** |
+| untyped user process | refused | refused | refused | refused |
+| `intruder_t`, `frames_t` | refused | refused | refused | refused |
+| `bridge_t` (network-facing) | refused | refused | reached | **refused** |
+| `watcher_t` (uid 1001) | reached | reached | refused | refused |
+| `gate_t` (positive control) | refused (uid) | reached | refused | reached |
+| untyped root | refused (uid) | reached | reached | reached |
+
+Refusals are EPERM from the policy (EACCES "Permission denied" where the resource manager's uid check refuses).
+Untyped root is not controlled: QNX's manual says processes from the startup script keep the default abilities and
+a production image starts every process with a type (`pidin -f a_n` shows none untyped), and root can start a
+process as any type with `on -T`. That part is a limit of this stock image, not shown here.
+
+On the sealed chain, the gate scenarios (`run_sealed.sh scenarios`, limits from limits.lock) pass **33/33**, and
+the Checker finds 0 violations in that run. `secpolgenerate`, run after the push as its own type (monitoring
+mode), recorded refusals only for the intruder's attempts (`secpolgenerate-missing-rules.txt`): the chain needed no
+rule beyond the policy.
+
+How the policy was found (four reboots, each push is final for its boot):
+- A typed process cannot open any socket: under a policy io-sock gives sockets only to types holding its own
+  ability `network/jailroot`. secpolgenerate reported it as "ability id 90", named with `procmgr_ability_lookup()`;
+  a custom ability must be declared (`ability network/jailroot;`) and, for a non-root process, granted with the
+  `nonroot` qualifier.
+- Under a pushed policy even root cannot attach a new path, so monitoring tools must be typed in the policy
+  (`secpolgen_t`, rules from the QNX security manual); secpolgenerate needs `-S <policy>` to name types when the
+  boot image has no policy.
+- A rule `allow default <type>:channel connect` does not open a channel to processes that were never given a type.
