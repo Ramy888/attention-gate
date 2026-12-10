@@ -267,7 +267,8 @@ the Mac over UDP at the same time.
 
 ## Dec 10: the sealed chain (QNX security policy, `policy/attention_gate.pol`)
 
-Every process of the chain runs with its own security type (`on -S <policy> -T <type> -u <uid>`), and a channel
+Every process of the chain runs with its own security type (the scenario runs below use a Watcher stub; the
+last run uses the real Watcher and frame source) (`on -S <policy> -T <type> -u <uid>`), and a channel
 can be reached only along the chain's arrows: Watcher -> `/dev/attention` <- Gatekeeper <- Bridge, Gatekeeper ->
 player. The Watcher runs as uid 1001, the only uid `attn_resmgr` lets write readings. The policy is pushed at run
 time (`secpolpush`, once per boot) on the stock image. Evidence: `evidence/sealed/`.
@@ -290,8 +291,17 @@ Untyped root is not controlled: QNX's manual says processes from the startup scr
 a production image starts every process with a type (`pidin -f a_n` shows none untyped), and root can start a
 process as any type with `on -T`. That part is a limit of this stock image, not shown here.
 
-On the sealed chain, the gate scenarios (`run_sealed.sh scenarios`, limits from limits.lock) pass **33/33**, and
-the Checker finds 0 violations in that run. `secpolgenerate`, run after the push as its own type (monitoring
+On the sealed chain, the gate scenarios (`run_sealed.sh scenarios`, limits from limits.lock; the Watcher is the
+scenarios' stub there) pass **33/33**, and the Checker finds 0 violations in that run.
+
+**The whole chain sealed, real Watcher and frame source** (`AG_SEAL=attention_gate.bin sh run_live.sh`; evidence
+`evidence/sealed-live/`): the frame source (`frames_t`) takes session C over TCP from the Mac
+(`send_frames.py --file`, 1269 frames in 127 s), the MediaPipe Watcher (`watcher_t`, uid 1001) writes the
+readings, and `requests.py` sends the demo words to the typed Bridge. 96 decisions, Checker 0 violations; scored
+against C's labels: wrong allows **0/17**, false declines 3/29 (the naive gate: 6/17 wrong allows). The frame
+source needed `nonroot network/jailroot` like the Bridge. The monitor's only refusals were the Watcher trying to
+run `fc-list` (matplotlib's font cache, not used) and one `io` port probe; neither is needed. The Mac's load was
+about 6 during this run, so the Watcher managed one reading per 0.6 s (p50). `secpolgenerate`, run after the push as its own type (monitoring
 mode), recorded refusals only for the intruder's attempts (`secpolgenerate-missing-rules.txt`): the chain needed no
 rule beyond the policy.
 
@@ -304,6 +314,7 @@ How the policy was found (four reboots, each push is final for its boot):
   (`secpolgen_t`, rules from the QNX security manual); secpolgenerate needs `-S <policy>` to name types when the
   boot image has no policy.
 - A rule `allow default <type>:channel connect` does not open a channel to processes that were never given a type.
+- uid 1001 must be able to enter qnxuser's home (`chmod o+x`, done by `run_sealed.sh` and sealed `run_live.sh`).
 
 ## Dec 10: frozen-picture rule (fault F3)
 
@@ -317,4 +328,6 @@ stand-in for sensor noise), and control mode F3 turns that off. `run_faults.sh`:
 picture: declines" 3/3 within the 3.5 s bound and "after F3 clears: allowed again". Evidence:
 `evidence/faults-frozen/transcript.txt`.
 
-Limit: a camera that freezes while adding noise to every frame, or someone holding up a photo, is not caught.
+Limit: a camera that freezes while adding noise to every frame, or someone holding up a photo, is not caught. The
+frame scan used the recordings (H.264 video through the export crop), not the raw camera; the live camera run will
+show whether the rule ever fires on a real, still scene.

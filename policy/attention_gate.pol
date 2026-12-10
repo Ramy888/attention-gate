@@ -13,7 +13,7 @@ type watcher_t;   # the Watcher: writes readings
 type gate_t;      # the Gatekeeper: reads readings, decides, tells the player
 type bridge_t;    # the Bridge: UDP from the Mac, hands requests to the Gatekeeper
 type player_t;    # the player: the car functions (simulated)
-type frames_t;    # the frame source: shared memory only, no channel to anyone
+type frames_t;    # the frame source: shared memory, and in live mode one TCP connection from the Mac; no channel
 type intruder_t;  # a test agent: must reach nothing
 ability network/jailroot;  # io-sock's own (dynamic) ability
 
@@ -32,7 +32,7 @@ allow bridge_t self:ability { nonroot network/jailroot };  # nonroot: the Bridge
 allow gate_t player_t:channel connect;
 
 # A type needs at least one rule to be usable; these grant nothing that reaches another process.
-allow frames_t self:ability { srandom };
+allow frames_t self:ability { nonroot network/jailroot srandom };  # live mode: frames arrive over TCP
 allow intruder_t self:ability { srandom };
 
 # Debugging only, not part of the chain: secpolgenerate started after the push as this type reports any rule the

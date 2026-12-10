@@ -1,0 +1,15 @@
+# === Rules for type default ============
+allow default self:ability {
+    nonroot
+    setuid:0
+    setgid:0
+    xprocess_query:0,20-22,24,30,33,36,40,49,521
+};
+
+# === Rules for type watcher_t ============
+allow watcher_t self:ability {
+    nonroot
+    io:1
+    iofunc/exec
+};
+

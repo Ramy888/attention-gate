@@ -103,7 +103,8 @@ def main():
     expect("still photo with sensor-noise jitter: allowed", "ALLOW")
 
     ctl("F3"); time.sleep(0.3)
-    expect("F3 frozen picture (same pixels, fresh stamps): declines", "DECLINE", bound=bound)
+    expect("F3 frozen picture (same pixels, fresh stamps): declines", "DECLINE unknown|DECLINE not-forward-at-onset",
+           bound=bound)  # the frozen reading is UNKNOWN, at the onset or after
     ctl("none"); time.sleep(F + 2)
     expect("after F3 clears: allowed again", "ALLOW", n=1)
 

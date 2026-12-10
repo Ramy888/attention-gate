@@ -13,6 +13,7 @@ typed() { t=$1 u=$2; shift 2; if [ -n "$POL" ]; then pw | sudo -S -p "" on -S "$
 WUID=1000; [ -n "$POL" ] && WUID=1001
 slay -f bridge gatekeeper player python3 2>/dev/null; pw | sudo -S -p "" slay -f attn_resmgr 2>/dev/null
 rm -rf run && mkdir run && chmod 777 run
+chmod o+x "$HOME"   # the Watcher's uid 1001 must reach this directory
 if [ -n "$POL" ]; then
   pw | sudo -S -p "" on -S "$POL" -T attn_t ./attn_resmgr $WUID run/readings.log > run/resmgr.out 2>&1 &
 else
