@@ -12,6 +12,7 @@ Audio is never stored or sent anywhere; only the recognised word leaves this Mac
 import argparse
 import collections
 import json
+import os
 import queue
 import socket
 import sys
@@ -87,7 +88,14 @@ def main():
     floor, above, below, fed = None, 0, 0, 0
     talking, onset, feed_t0, rid, t_start = False, 0.0, 0.0, "", 0
     print("LISTENING" + (" (wav)" if a.wav else " (microphone)"), file=sys.stderr, flush=True)
+    got = []
+    dog = threading.Timer(15, lambda: got or os._exit(print(  # macOS waits on a dialog when access was never granted
+        "no audio in 15 s: allow microphone access for this terminal app (System Settings > Privacy)",
+        file=sys.stderr) or 3))
+    dog.daemon = True
+    dog.start()
     for t, b in (blocks_wav(a.wav, until) if a.wav else blocks_mic(until)):
+        got = got or [1]
         rms = float(np.sqrt(np.mean((np.frombuffer(b, np.int16) / 32768.0) ** 2)))
         floor = rms if floor is None else floor
         on = max(4 * floor, MIN_ON)

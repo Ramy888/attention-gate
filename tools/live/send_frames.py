@@ -5,9 +5,11 @@
 Stops by itself after --seconds (default 600). Usage:
   python3 tools/live/send_frames.py (--camera | --file f.rgb) [--host 192.168.64.3] [--port 5700] [--seconds s]"""
 import argparse
+import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 
 W, H, FPS = 320, 360, 10
@@ -30,6 +32,12 @@ def main():
     cam = subprocess.Popen(CAMERA, stdout=subprocess.PIPE) if a.camera else None
     inp = cam.stdout if cam else open(a.file, "rb")
     size, n, t0 = W * H * 3, 0, time.monotonic()
+    if cam:  # no frame in 15 s: camera access not granted (a macOS dialog waits) or the camera is busy
+        dog = threading.Timer(15, lambda: n or os._exit(print(
+            "no camera frame in 15 s: allow camera access for this terminal app (System Settings > Privacy)",
+            file=sys.stderr) or 3))
+        dog.daemon = True
+        dog.start()
     end = t0 + a.seconds
     try:
         while time.monotonic() < end and (buf := inp.read(size)) and len(buf) == size:

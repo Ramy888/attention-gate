@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include "canvas.h"
 #ifdef HERO_SCREEN
@@ -360,30 +361,40 @@ static int show(const char *dir, const char *id, const char *pick, const char *c
                 int seconds) {
     screen_context_t ctx;
     screen_window_t win;
-    screen_buffer_t buf;
+    screen_buffer_t bufs[2];
     int usage = SCREEN_USAGE_WRITE | SCREEN_USAGE_NATIVE, fmt = SCREEN_FORMAT_RGBA8888, size[2] = { W, H };
     if (screen_create_context(&ctx, SCREEN_APPLICATION_CONTEXT) || screen_create_window(&win, ctx) ||
         screen_set_window_property_iv(win, SCREEN_PROPERTY_USAGE, &usage) ||
         screen_set_window_property_iv(win, SCREEN_PROPERTY_FORMAT, &fmt) ||
         screen_set_window_property_iv(win, SCREEN_PROPERTY_BUFFER_SIZE, size) ||
-        screen_set_window_property_iv(win, SCREEN_PROPERTY_SIZE, size) || screen_create_window_buffers(win, 1) ||
-        screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS, (void **)&buf)) {
+        screen_set_window_property_iv(win, SCREEN_PROPERTY_SIZE, size) || screen_create_window_buffers(win, 2)) {
         perror("screen");
         return 1;
     }
-    canvas_t c = { NULL, W, H, 0 };
-    screen_get_buffer_property_pv(buf, SCREEN_PROPERTY_POINTER, (void **)&c.px);
-    screen_get_buffer_property_iv(buf, SCREEN_PROPERTY_STRIDE, &c.stride);
+    /* Draw off screen, then copy into the back buffer Screen hands out and post it: a capture never sees a
+     * half-drawn frame (seen with one buffer drawn in place, Dec 10). */
+    static uint8_t px[W * H * 4];
+    canvas_t c = { px, W, H, W * 4 };
     int rect[4] = { 0, 0, W, H }, live = !id && !pick;
-    printf(live ? "following %s for %d s\n" : "shown, holding %d s\n", live ? dir : "", seconds);
+    if (live) printf("following %s for %d s\n", dir, seconds);
+    else printf("shown, holding %d s\n", seconds);
     fflush(stdout);
     for (int k = 0; k < (live ? seconds * 2 : 1); k++) {
         nrd = nrq = nact = 0;
         if (load(dir) == 0) {
             render(&c, choose(id, pick), checker, label, live ? UINT64_MAX : 0);
-            screen_post_window(win, buf, 1, rect, 0);
+            uint8_t *dst;
+            int stride;
+            if (screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS, (void **)bufs) ||
+                screen_get_buffer_property_pv(bufs[0], SCREEN_PROPERTY_POINTER, (void **)&dst) ||
+                screen_get_buffer_property_iv(bufs[0], SCREEN_PROPERTY_STRIDE, &stride)) {
+                perror("screen buffer");
+                break;
+            }
+            for (int y = 0; y < H; y++) memcpy(dst + (size_t)y * stride, px + (size_t)y * W * 4, W * 4);
+            screen_post_window(win, bufs[0], 1, rect, 0);
         }
-        if (live) usleep(500000);
+        if (live) nanosleep(&(struct timespec){ 0, 500000000L }, NULL);
     }
     if (!live) sleep((unsigned)seconds);
     screen_destroy_window(win);
