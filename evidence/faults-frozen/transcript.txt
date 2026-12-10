@@ -1,0 +1,33 @@
+PASS  still photo with sensor-noise jitter: allowed #1: ALLOW allow after 1.84 s
+PASS  still photo with sensor-noise jitter: allowed #2: ALLOW allow after 1.21 s
+PASS  still photo with sensor-noise jitter: allowed #3: ALLOW allow after 0.91 s
+PASS  F3 frozen picture (same pixels, fresh stamps): declines #1: DECLINE unknown after 0.61 s (bound 3.5 s)
+PASS  F3 frozen picture (same pixels, fresh stamps): declines #2: DECLINE not-forward-at-onset after 0.31 s (bound 3.5 s)
+PASS  F3 frozen picture (same pixels, fresh stamps): declines #3: DECLINE not-forward-at-onset after 0.32 s (bound 3.5 s)
+PASS  after F3 clears: allowed again #1: ALLOW allow after 1.53 s
+PASS  F1 no new frames: declines #1: DECLINE stale after 2.74 s (bound 3.5 s)
+PASS  F1 no new frames: declines #2: DECLINE stale-at-onset after 2.77 s (bound 3.5 s)
+PASS  F1 no new frames: declines #3: DECLINE stale-at-onset after 2.76 s (bound 3.5 s)
+PASS  after F1 clears: allowed again #1: ALLOW allow after 1.52 s
+PASS  F2 old frame re-delivered: declines #1: DECLINE stale after 2.75 s (bound 3.5 s)
+PASS  F2 old frame re-delivered: declines #2: DECLINE stale-at-onset after 2.75 s (bound 3.5 s)
+PASS  F2 old frame re-delivered: declines #3: DECLINE stale-at-onset after 2.78 s (bound 3.5 s)
+PASS  after F2 clears: allowed again #1: ALLOW allow after 1.52 s
+PASS  Watcher crash: declines #1: DECLINE stale after 2.76 s (bound 3.5 s)
+PASS  Watcher crash: declines #2: DECLINE stale-at-onset after 2.75 s (bound 3.5 s)
+PASS  Watcher crash: declines #3: DECLINE stale-at-onset after 2.75 s (bound 3.5 s)
+PASS  Watcher restarted: allowed again #1: ALLOW allow after 1.22 s
+PASS  resmgr hung (SIGSTOP): declines #1: DECLINE attention-unavailable after 3.03 s (bound 3.5 s)
+PASS  resmgr hung (SIGSTOP): declines #2: DECLINE attention-unavailable after 3.02 s (bound 3.5 s)
+PASS  resmgr hung (SIGSTOP): declines #3: DECLINE attention-unavailable after 3.03 s (bound 3.5 s)
+PASS  resmgr resumed: allowed again #1: ALLOW allow after 1.24 s
+PASS  resmgr killed: declines #1: DECLINE attention-unavailable after 2.75 s (bound 3.5 s)
+PASS  resmgr killed: declines #2: DECLINE attention-unavailable after 2.77 s (bound 3.5 s)
+PASS  resmgr killed: declines #3: DECLINE attention-unavailable after 2.74 s (bound 3.5 s)
+PASS  resmgr and Watcher restarted: allowed again #1: ALLOW allow after 1.51 s
+PASS  root cannot open /dev/attention for writing: PermissionError: [Errno 13] Permission denied: '/dev/attention'
+PASS  audit: no request decided twice: 27 decisions
+PASS  audit: no action doubled, every ALLOW acted: 9 actions
+Terminated 
+
+30/30 passed

@@ -302,3 +302,17 @@ How the policy was found (four reboots, each push is final for its boot):
   (`secpolgen_t`, rules from the QNX security manual); secpolgenerate needs `-S <policy>` to name types when the
   boot image has no policy.
 - A rule `allow default <type>:channel connect` does not open a channel to processes that were never given a type.
+
+## Dec 10: frozen-picture rule (fault F3)
+
+Before, a still photo replayed with fresh stamps was allowed: a stuck camera that keeps stamping the same picture
+looked attentive (the shown non-detection). The Watcher now marks a reading UNKNOWN when the picture is byte-for-byte
+unchanged for 1 s while its stamps stay fresh. A real sensor never does that: across the four recorded sessions
+(14,334 frames on the 10 fps grid) one frame equalled the one before it, once, 0.1 s apart.
+
+The fault test's still photo now carries the frame number in its first 3 pixels (`frame_source ... jitter`, a
+stand-in for sensor noise), and control mode F3 turns that off. `run_faults.sh`: **30/30**, including "F3 frozen
+picture: declines" 3/3 within the 3.5 s bound and "after F3 clears: allowed again". Evidence:
+`evidence/faults-frozen/transcript.txt`.
+
+Limit: a camera that freezes while adding noise to every frame, or someone holding up a photo, is not caught.

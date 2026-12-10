@@ -4,7 +4,10 @@
  *   F1 = no new frames (sequence stops);  F2 = re-deliver the previous frame with its old
  *   seq and capture time;  anything else = normal.
  * Logs "FRAME index seq capture_ns" for every new frame and "FAULT x" on each mode change.
- * Usage: frame_source <frames.rgb> <width> <height> <fps> <control_file>
+ * Usage: frame_source <frames.rgb> <width> <height> <fps> <control_file> [jitter]
+ * jitter (tests that replay one still photo): the first 8 bytes (under 3 pixels, top-left) carry the frame number, a
+ * stand-in for sensor noise,
+ * so the still is not a frozen picture; control-file mode F3 stops it (same pixels, fresh stamps: frozen).
  * Live: <frames.rgb> = tcp:<port> takes one sender's raw RGB frames. Each frame's arrival drives the loop (fps
  * is unused), capture_ns is the arrival time, and frames already queued behind a newer complete one are skipped
  * ("SKIP n") so a queue never publishes an old picture as fresh. End of stream: "EOF", no new frames after it.
@@ -29,7 +32,7 @@ static char read_mode(const char *path) {
     if (fd < 0) return 0;
     ssize_t n = read(fd, buf, sizeof buf - 1);
     close(fd);
-    return (n >= 2 && buf[0] == 'F' && (buf[1] == '1' || buf[1] == '2')) ? buf[1] : 0;
+    return (n >= 2 && buf[0] == 'F' && buf[1] >= '1' && buf[1] <= '3') ? buf[1] : 0;
 }
 
 /* Whole frame from a stream socket; 0 at end of stream. */
@@ -67,7 +70,8 @@ static int accept_one(int port) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 6) {
+    int jitter = argc == 7 && !strcmp(argv[6], "jitter");
+    if (argc != 6 && !jitter) {
         fprintf(stderr, "usage: %s <frames.rgb> <width> <height> <fps> <control_file>\n", argv[0]);
         return 2;
     }
@@ -110,7 +114,7 @@ int main(int argc, char **argv) {
             if (skipped != skipped_logged) { printf("SKIP %u\n", skipped); skipped_logged = skipped; }
         }
         char m = read_mode(ctl);
-        if (m != mode) { printf("FAULT %s\n", m ? (m == '1' ? "F1" : "F2") : "none"); mode = m; }
+        if (m != mode) { printf("FAULT %s\n", m ? (m == '1' ? "F1" : m == '2' ? "F2" : "F3") : "none"); mode = m; }
 
         if (mode == '2' && seq >= 2) {
             /* Re-deliver the previous frame: older seq and capture time, still intact in its slot. */
@@ -128,6 +132,7 @@ int main(int argc, char **argv) {
                 rewind(in); index = 0;
                 if (fread(dst, 1, fsz, in) != fsz) { fprintf(stderr, "frame file too short\n"); return 1; }
             }
+            if (jitter && mode != '3') memcpy(dst, &next_seq, sizeof next_seq);
             uint64_t cap = attn_now_ns();
             meta->capture_ns = cap;
             meta->frame_index = index;

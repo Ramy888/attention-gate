@@ -11,6 +11,7 @@ import os
 import struct
 import sys
 import time
+import zlib
 
 import mediapipe as mp
 import numpy as np
@@ -21,6 +22,7 @@ MAGIC = 0x4154544E
 FRAMES_MAGIC = 0x46524D53
 FORWARD, AWAY, CLOSED, UNKNOWN = range(4)
 NAMES = ("FORWARD", "AWAY", "CLOSED", "UNKNOWN")
+FROZEN_NS = 1_000_000_000  # same picture this long: frozen
 HDR = struct.Struct("<IIIIQ")          # magic, width, height, nslots, latest_seq
 META = struct.Struct("<QQQ")           # seq, capture_ns, frame_index
 PIX_OFF = 4096
@@ -102,6 +104,10 @@ def main():
 
     obs = time.monotonic_ns() // 1000      # increasing across restarts within a boot
     last_seq = 0
+    # Frozen picture: a real sensor never repeats a frame byte for byte over a second (all four recorded sessions:
+    # one identical pair in 14,334 frames, 0.1 s apart), so a picture unchanged for FROZEN_NS while its stamps stay
+    # fresh is a stuck camera or a replayed still, and its reading is UNKNOWN.
+    pic_hash, pic_since = None, 0
     while True:
         f = read_frame(mm, w, h, nslots)
         if f is None or f[0] <= last_seq:   # nothing new (F1), or an old frame re-delivered (F2)
@@ -109,8 +115,14 @@ def main():
             continue
         seq, cap, idx, pix = f
         t0 = time.monotonic_ns()
-        state, conf, info = classify(det.detect_for_video(
-            mp.Image(image_format=mp.ImageFormat.SRGB, data=pix), cap // 1_000_000), T)
+        crc = zlib.crc32(pix)
+        if crc != pic_hash:
+            pic_hash, pic_since = crc, cap
+        if cap - pic_since >= FROZEN_NS:
+            state, conf, info = UNKNOWN, 0, f"frozen {(cap - pic_since) / 1e9:.1f}s"
+        else:
+            state, conf, info = classify(det.detect_for_video(
+                mp.Image(image_format=mp.ImageFormat.SRGB, data=pix), cap // 1_000_000), T)
         obs += 1
         last_seq = seq
         os.write(out, struct.pack("<IBBHQQQ", MAGIC, state, conf, 0, obs, seq, cap))

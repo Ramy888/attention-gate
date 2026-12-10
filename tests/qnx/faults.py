@@ -1,7 +1,8 @@
 """Go/no-go criterion 4 on the real chain: frame source -> Watcher (MediaPipe) -> /dev/attention -> Gatekeeper
 (limits.lock, wait mode) <- Bridge <- requests; player acts. The input is one still face photo replayed with fresh
-stamps, which is also fault F3 (repeated picture): an expected allow. Each detectable fault must decline:
-F1 no new frames, F2 old frame re-delivered, Watcher crash, resmgr hung (SIGSTOP), resmgr killed.
+stamps and its first 3 pixels carrying the frame number (the frame source's test-only jitter, a stand-in for sensor
+noise). Each fault must decline: F1 no new frames, F2 old frame re-delivered, F3 frozen picture (jitter off: same
+pixels, fresh stamps; the Watcher's frozen-picture rule), Watcher crash, resmgr hung (SIGSTOP), resmgr killed.
 Started by run_faults.sh, which passes the limits.lock path."""
 import re
 import socket
@@ -95,11 +96,16 @@ def main():
     start("gatekeeper", ["./gatekeeper", f"{RUN}/decisions.log", KV["fresh"], KV["gap"], KV["onset"], KV["wait"]])
     start("bridge", ["./bridge"])
     ctl("none")
-    start("frames", ["./frame_source", "face.rgb", "320", "400", "10", f"{RUN}/ctl"])
+    start("frames", ["./frame_source", "face.rgb", "320", "400", "10", f"{RUN}/ctl", "jitter"])
     watcher_up()
     bound = F + 1.0  # a decline within F of the transcript (wait timeout) plus polling and one resmgr timeout
 
-    expect("F3 still photo, fresh stamps: allowed (shown non-detection)", "ALLOW")
+    expect("still photo with sensor-noise jitter: allowed", "ALLOW")
+
+    ctl("F3"); time.sleep(0.3)
+    expect("F3 frozen picture (same pixels, fresh stamps): declines", "DECLINE", bound=bound)
+    ctl("none"); time.sleep(F + 2)
+    expect("after F3 clears: allowed again", "ALLOW", n=1)
 
     ctl("F1"); time.sleep(0.3)
     expect("F1 no new frames: declines", "DECLINE", bound=bound)

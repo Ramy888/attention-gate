@@ -7,7 +7,7 @@ pw() { echo qnxuser; }
 rm -f r.log f.log w.log c.log ctl
 pw | sudo -S ./attn_resmgr "$(id -u)" --abandonable > r.log 2>&1 &
 sleep 2
-./frame_source face.rgb 320 400 10 ctl > f.log 2>&1 & FPID=$!
+./frame_source face.rgb 320 400 10 ctl jitter > f.log 2>&1 & FPID=$!
 sleep 1
 python3 watcher.py ../mp/face.task limits.lock > w.log 2>&1 & WPID=$!
 for i in $(seq 1 120); do grep -q READY w.log && break; sleep 1; done
