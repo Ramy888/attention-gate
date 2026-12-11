@@ -4,6 +4,9 @@
  *   hero <run dir> --request <id prefix> | --pick <word> [--checker "<text>"] [--label "<text>"]
  *        [--fonts <dir>] [--out file.ppm] [--screen <seconds>]
  *   hero <run dir> --follow --screen <seconds>     live: redraws the newest decision every 0.5 s (QNX Screen)
+ *   hero <run dir> --video <fps> [--from <s>] [--to <s>] | ffmpeg -f rawvideo -pix_fmt rgb24 -s 1280x800 -r <fps> -i - out.mp4
+ *        video: the run as --follow would have drawn it, one raw RGB frame per 1/fps of log time, from the first
+ *        reading (+from s) to the last decision + 2 s (or first reading + to s). Frames go to stdout, nothing to disk.
  *
  * Run dir: readings.log (resmgr), decisions.log (Gatekeeper), actions.log (player), requests.out (request
  * driver), watcher.out (Watcher, for head angles). The moment shown is 0.4 s after the chosen request's decision.
@@ -326,12 +329,13 @@ static void render(canvas_t *c, const rq_t *q, const char *checker, const char *
     canvas_text(c, FONT_REGULAR, 14, 40, H - 22, 0, MUTED, label);
 }
 
-static const rq_t *choose(const char *id, const char *pick) {
+/* t bounds the live pick: the newest decision made by t. */
+static const rq_t *choose(const char *id, const char *pick, uint64_t t) {
     const rq_t *q = NULL;
     for (int i = 0; i < nrq; i++) {
         const rq_t *r = &rq[i];
         if (!r->decided) continue;
-        if (!id && !pick && (!q || r->td > q->td)) q = r; /* live: the newest decision */
+        if (!id && !pick && r->td <= t && (!q || r->td > q->td)) q = r; /* live: the newest decision */
         if (q && (id || pick)) break;
         if (id && !strncmp(r->id, id, strlen(id))) q = r;
         if (pick && !strcmp(word_of(r), pick) && r->ncited >= 5 &&
@@ -341,17 +345,41 @@ static const rq_t *choose(const char *id, const char *pick) {
     return q;
 }
 
-static int write_ppm(const canvas_t *c, const char *path) {
-    FILE *f = fopen(path, "wb");
-    if (!f) return -1;
-    fprintf(f, "P6\n%d %d\n255\n", c->w, c->h);
+static int write_rgb(const canvas_t *c, FILE *f) {
     for (int y = 0; y < c->h; y++)
         for (int x = 0; x < c->w; x++) {
             const uint8_t *p = c->px + y * c->stride + x * 4;
             uint8_t rgb[3] = { p[2], p[1], p[0] };
             fwrite(rgb, 1, 3, f);
         }
-    return fclose(f);
+    return ferror(f) ? -1 : 0;
+}
+
+static int write_ppm(const canvas_t *c, const char *path) {
+    FILE *f = fopen(path, "wb");
+    if (!f) return -1;
+    fprintf(f, "P6\n%d %d\n255\n", c->w, c->h);
+    int e = write_rgb(c, f);
+    return fclose(f) || e ? -1 : 0;
+}
+
+static int video(int fps, double from_s, double to_s, const char *checker, const char *label) {
+    if (fps <= 0 || !nrd) { fprintf(stderr, "video: need fps > 0 and readings\n"); return 2; }
+    uint64_t t0 = UINT64_MAX, end = 0;
+    for (int i = 0; i < nrd; i++) if (rd[i].cap < t0) t0 = rd[i].cap;
+    for (int i = 0; i < nrq; i++) if (rq[i].decided && rq[i].td > end) end = rq[i].td;
+    end = to_s > 0 ? t0 + (uint64_t)(to_s * 1e9) : (end > t0 ? end : t0) + 2000000000ull;
+    uint64_t step = 1000000000ull / (uint64_t)fps, t = t0 + (uint64_t)(from_s * 1e9);
+    static uint8_t px[W * H * 4];
+    canvas_t c = { px, W, H, W * 4 };
+    long n = 0;
+    for (; t < end; t += step, n++) {
+        render(&c, choose(NULL, NULL, t), checker, label, t);
+        if (write_rgb(&c, stdout) != 0) { perror("stdout"); return 1; }
+    }
+    fprintf(stderr, "video: %ld frames at %d fps, %.2f s of log time from the first reading + %.2f s\n", n, fps,
+            n / (double)fps, from_s);
+    return fflush(stdout) ? 1 : 0;
 }
 
 #ifdef HERO_SCREEN
@@ -382,7 +410,7 @@ static int show(const char *dir, const char *id, const char *pick, const char *c
     for (int k = 0; k < (live ? seconds * 2 : 1); k++) {
         nrd = nrq = nact = 0;
         if (load(dir) == 0) {
-            render(&c, choose(id, pick), checker, label, live ? UINT64_MAX : 0);
+            render(&c, choose(id, pick, UINT64_MAX), checker, label, live ? UINT64_MAX : 0);
             uint8_t *dst;
             int stride;
             if (screen_get_window_property_pv(win, SCREEN_PROPERTY_RENDER_BUFFERS, (void **)bufs) ||
@@ -406,7 +434,8 @@ static int show(const char *dir, const char *id, const char *pick, const char *c
 int main(int argc, char **argv) {
     const char *dir = NULL, *id = NULL, *pick = NULL, *out = NULL, *fonts = "third_party/fonts";
     const char *checker = "", *label = "Replay of a recorded drive  \xb7  QNX 8.0 in a VM  \xb7  cluster simulated";
-    int screen_s = 0, follow = 0;
+    int screen_s = 0, follow = 0, fps = 0;
+    double from_s = 0, to_s = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--request") && i + 1 < argc) id = argv[++i];
         else if (!strcmp(argv[i], "--pick") && i + 1 < argc) pick = argv[++i];
@@ -416,10 +445,17 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--screen") && i + 1 < argc) screen_s = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--follow")) follow = 1;
+        else if (!strcmp(argv[i], "--video") && i + 1 < argc) fps = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--from") && i + 1 < argc) from_s = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--to") && i + 1 < argc) to_s = atof(argv[++i]);
         else dir = argv[i];
     }
+    if (dir && fps) {
+        if (canvas_fonts(fonts) != 0 || load(dir) != 0) return 1;
+        return video(fps, from_s, to_s, checker, label);
+    }
     if (!dir || (!id && !pick && !(follow && screen_s)) || (!out && !screen_s)) {
-        fprintf(stderr, "usage: %s <run dir> --request <id prefix> | --pick <word> [--out f.ppm] [--screen s]\n",
+        fprintf(stderr, "usage: %s <run dir> --request <id prefix> | --pick <word> [--out f.ppm] [--screen s] | --video <fps>\n",
                 argv[0]);
         return 2;
     }
@@ -428,7 +464,7 @@ int main(int argc, char **argv) {
     if (follow) return show(dir, NULL, NULL, checker, label, screen_s);
 #endif
     if (load(dir) != 0) return 1;
-    const rq_t *q = choose(id, pick);
+    const rq_t *q = choose(id, pick, UINT64_MAX);
     if (!q) { fprintf(stderr, "no matching request\n"); return 1; }
     printf("request %s \"%s\" %s %s, %d readings cited\n", q->id, word_of(q), q->allow ? "ALLOW" : "DECLINE",
            q->reason, q->ncited);

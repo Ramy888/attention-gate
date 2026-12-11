@@ -74,9 +74,11 @@ longest line).
    a camera recording of the driver for the video (kept in `~/attention-gate-private/`, never committed). Cues to
    act: glance at a phone + "faster"; forward + "faster"; look left + "slower"; blink; forward + "resume". Ramy
    consented to his face in the demo video only.
-2. **Hero frames:** add a mode to `hero` that renders one PPM per video frame over a time range of a run's logs
-   (the picture the QNX Screen window showed, frame-exact), plus one real capture of the QNX Screen window so the
-   video shows it is QNX.
+2. **Hero frames:** done (`hero --video`): the run as the `--follow` Screen window would have drawn it, one frame
+   per 1/fps of log time, straight into ffmpeg (nothing large on disk):
+   `out/hero <run dir> --video 30 [--from s] [--to s] --label "…" | ffmpeg -f rawvideo -pix_fmt rgb24 -s 1280x800 -r 30 -i - -c:v libx264 -crf 18 -pix_fmt yuv420p hero.mp4`.
+   Renders at about real time on the Mac. Still to do: one real capture of the QNX Screen window so the video
+   shows it is QNX.
 3. **Terminal captures:** `run_sealed.sh doors` before and after, `run_faults.sh`, `make judge`, `pidin` under
    load: all already saved in `evidence/` or re-run and saved as text, never typed by hand.
 

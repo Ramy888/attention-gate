@@ -35,6 +35,8 @@ qnx:
 HERO = src/hero/hero.c src/hero/canvas.c
 
 hero: out/hero
+	@test $$(out/hero evidence/replay-A-go --video 10 --to 1 2>/dev/null | wc -c) -eq $$((10 * 1280 * 800 * 3)) \
+	  && echo "hero --video: 10 frames for 1 s at 10 fps, OK"
 
 out/hero: $(HERO) src/hero/*.h src/hero/stb_impl.c
 	@mkdir -p out
