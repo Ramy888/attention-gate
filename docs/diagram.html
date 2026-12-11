@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- Source of docs/diagram.png. Render: headless Chrome, window 1600x1000, --screenshot. Colours match src/hero/hero.c. -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: Plex; src: url(../third_party/fonts/IBMPlexSans-Regular.ttf); font-weight: 400; }
+@font-face { font-family: Plex; src: url(../third_party/fonts/IBMPlexSans-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Plex; src: url(../third_party/fonts/IBMPlexSans-Bold.ttf); font-weight: 700; }
+html, body { margin: 0; background: #0d1117; }
+svg { display: block; font-family: Plex, sans-serif; }
+.panel { fill: #161b22; stroke: #30363d; stroke-width: 1.5; }
+.box { fill: #0d1117; stroke: #30363d; stroke-width: 1.5; }
+.core { stroke: #58a6ff; stroke-width: 2.5; }
+.bad { stroke: #da3633; stroke-dasharray: 7 5; }
+.h { fill: #8b949e; font-size: 15px; font-weight: 600; letter-spacing: .06em; }
+.name { fill: #e6edf3; font-size: 22px; font-weight: 700; }
+.sub { fill: #8b949e; font-size: 15px; }
+.type { fill: #58a6ff; font-size: 14px; font-weight: 600; }
+.lab { fill: #c9d1d9; font-size: 14px; text-anchor: middle; }
+.log { fill: #8b949e; font-size: 14px; }
+.flow { stroke: #e6edf3; stroke-width: 2; fill: none; marker-end: url(#a); }
+.audit { stroke: #6e7681; stroke-width: 1.5; stroke-dasharray: 5 5; fill: none; marker-end: url(#g); }
+.deny { stroke: #da3633; stroke-width: 2; stroke-dasharray: 7 5; fill: none; }
+</style></head><body>
+<svg width="1600" height="1000" viewBox="0 0 1600 1000">
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e6edf3"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6e7681"/></marker>
+</defs>
+
+<text x="40" y="62" class="name" style="font-size:30px">Attention Gate</text>
+<text x="275" y="61" class="sub" style="font-size:18px">how the parts fit: the Mac supplies camera frames and words, every decision is made on QNX</text>
+<text x="1560" y="61" class="type" style="font-size:16px;text-anchor:end">QNX 8.0</text>
+
+<!-- Mac -->
+<rect x="40" y="110" width="270" height="800" rx="12" class="panel"/>
+<text x="62" y="146" class="h">MAC  (INPUTS ONLY)</text>
+<rect x="65" y="215" width="220" height="110" rx="10" class="box"/>
+<text x="85" y="255" class="name">Camera</text>
+<text x="85" y="283" class="sub">live, or a recorded</text>
+<text x="85" y="303" class="sub">session replayed</text>
+<rect x="65" y="490" width="220" height="140" rx="10" class="box"/>
+<text x="85" y="530" class="name">Listener</text>
+<text x="85" y="558" class="sub">Mac mic · Vosk</text>
+<text x="85" y="584" class="sub">START at voice onset,</text>
+<text x="85" y="604" class="sub">then the words</text>
+
+<!-- QNX -->
+<rect x="340" y="110" width="920" height="800" rx="12" class="panel" style="stroke:#58a6ff55"/>
+<text x="362" y="146" class="h">QNX 8.0 · ONE SECURITY TYPE PER PROCESS</text>
+
+<rect x="370" y="200" width="220" height="130" rx="10" class="box"/>
+<text x="390" y="240" class="name">frame_source</text>
+<text x="390" y="268" class="sub">frame no. + capture time</text>
+<text x="390" y="310" class="type">frames_t</text>
+
+<rect x="670" y="200" width="250" height="130" rx="10" class="box"/>
+<text x="690" y="240" class="name">Watcher</text>
+<text x="690" y="268" class="sub">MediaPipe · Python</text>
+<text x="690" y="290" class="sub" style="font-size:12.5px">FORWARD AWAY CLOSED UNKNOWN</text>
+<text x="690" y="314" class="type">watcher_t · uid 1001</text>
+
+<rect x="1000" y="200" width="230" height="130" rx="10" class="box"/>
+<text x="1020" y="240" class="name">/dev/attention</text>
+<text x="1020" y="268" class="sub">resource manager · C</text>
+<text x="1020" y="310" class="type">attn_t</text>
+
+<rect x="370" y="490" width="220" height="140" rx="10" class="box"/>
+<text x="390" y="530" class="name">Bridge</text>
+<text x="390" y="558" class="sub">C · voice requests</text><text x="390" y="578" class="sub">into QNX messages</text>
+<text x="390" y="610" class="type">bridge_t</text>
+
+<rect x="1000" y="480" width="230" height="160" rx="10" class="box core"/>
+<text x="1020" y="520" class="name">Gatekeeper</text>
+<text x="1020" y="548" class="sub">C · FIFO priority 30,</text>
+<text x="1020" y="568" class="sub">pinned to a core</text>
+<text x="1020" y="592" class="sub">rule: src/decide.c</text>
+<text x="1020" y="622" class="type">gate_t</text>
+
+<rect x="370" y="725" width="220" height="130" rx="10" class="box bad"/>
+<text x="390" y="765" class="name" style="fill:#da3633">Any other process</text>
+<text x="390" y="793" class="sub">e.g. tests/qnx/intruder</text>
+<text x="390" y="835" class="type" style="fill:#8b949e">non-root, any type</text>
+
+<rect x="1000" y="725" width="230" height="130" rx="10" class="box"/>
+<text x="1020" y="765" class="name">player</text>
+<text x="1020" y="793" class="sub">the car, simulated</text>
+<text x="1020" y="835" class="type">player_t</text>
+
+<!-- flows -->
+<path d="M285,265 L368,265" class="flow"/><text x="327" y="255" class="lab">TCP</text>
+<path d="M590,265 L668,265" class="flow"/><text x="629" y="236" class="lab">shared</text><text x="629" y="254" class="lab">memory</text>
+<path d="M920,265 L998,265" class="flow"/><text x="959" y="236" class="lab">write</text><text x="959" y="254" class="lab">(only 1001)</text>
+<path d="M285,560 L368,560" class="flow"/><text x="327" y="550" class="lab">UDP</text>
+<path d="M590,560 L998,560" class="flow"/><text x="794" y="530" class="lab">MsgSend: START, then TRANSCRIPT</text><text x="794" y="548" class="lab" style="fill:#8b949e">"faster", "slower", "cancel" …</text>
+<path d="M1115,330 L1115,478" class="flow"/><text x="1125" y="400" class="lab" style="text-anchor:start">read: the readings</text><text x="1125" y="418" class="lab" style="text-anchor:start">while they spoke</text>
+<path d="M1115,640 L1115,723" class="flow"/><text x="1125" y="678" class="lab" style="text-anchor:start">MsgSend ACT,</text><text x="1125" y="696" class="lab" style="text-anchor:start">with a deadline</text>
+<path d="M590,790 L1000,790" class="deny"/>
+<circle cx="795" cy="790" r="16" fill="#161b22" stroke="#da3633" stroke-width="2"/>
+<path d="M787,782 L803,798 M803,782 L787,798" stroke="#da3633" stroke-width="3"/>
+<text x="795" y="760" class="lab" style="fill:#da3633;font-weight:600">refused by the policy</text>
+<text x="795" y="830" class="lab" style="fill:#8b949e">only gate_t may connect to the car</text>
+
+<!-- Checker -->
+<rect x="1290" y="110" width="270" height="800" rx="12" class="panel"/>
+<text x="1312" y="146" class="h">AUDIT</text>
+<rect x="1315" y="480" width="220" height="160" rx="10" class="box" style="stroke:#2ea043"/>
+<text x="1335" y="520" class="name">Checker</text>
+<text x="1335" y="548" class="sub">independent · Python</text>
+<text x="1335" y="572" class="sub">re-checks every</text>
+<text x="1335" y="592" class="sub">decision against</text>
+<text x="1335" y="612" class="sub">the raw readings</text>
+<path d="M1230,280 C1280,300 1290,450 1350,478" class="audit"/><text x="1300" y="330" class="log">readings.log</text>
+<path d="M1230,600 L1313,600" class="audit"/><text x="1272" y="590" class="log" style="font-size:12.5px;text-anchor:middle">decisions.log</text>
+<path d="M1230,775 C1290,760 1300,690 1380,642" class="audit"/><text x="1300" y="790" class="log">actions.log</text>
+
+<text x="40" y="950" class="sub">Gatekeeper rule: allow only if the eyes were on the road at voice onset and in every reading while they spoke (one blink forgiven), with no gaps or stale readings.</text>
+<text x="40" y="975" class="sub">"slower" and "cancel" always pass. Each decision is logged before the car acts. Policy: policy/attention_gate.pol · secpolpush at run time.</text>
+</svg></body></html>

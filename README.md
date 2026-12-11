@@ -29,6 +29,8 @@ look exactly like a blink. The full record, with corrections, is in [`tests/qnx/
 
 ## How it works
 
+The same picture as an image (for slides and the Devpost gallery): [`docs/diagram.png`](docs/diagram.png).
+
 ```mermaid
 flowchart LR
   cam[Camera frames<br/>Mac, or a recorded session] -->|TCP or file| fs[frame_source<br/>shared memory, seq + capture time]

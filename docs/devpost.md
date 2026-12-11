@@ -7,6 +7,9 @@ act on evidence it cannot prove is fresh.
 
 **Category:** Automotive & Mobility
 
+**Gallery images:** `docs/hero.png` (cover: the QNX Screen hero frame), `docs/diagram.png` (how the parts fit; source
+`docs/diagram.html`).
+
 ## Inspiration
 
 Cars are filling up with voice assistants that can change how the car behaves. "Faster", "resume" and "open the
