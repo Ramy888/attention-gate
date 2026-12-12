@@ -21,8 +21,9 @@ type Scene = { id: string; at: number; el: (beats: number[]) => React.ReactEleme
 const starts: Scene[] = [
   { id: 'S1-open', at: 0, el: () => <Shot what='Ramy glances down at a phone and says "faster"' /> },
   { id: 'declined', at: line(2) - 0.3, el: () => <Shot src="declined-away.png" what="" marks={[call(0.4, 3.2, VERDICT)]} /> },
-  { id: 'S1-aha', at: line(3) - 0.3, el: () => <Shot what='eyes on the road, "faster"' /> },
-  { id: 'allowed', at: line(3) + 3, third: 'Attention Gate · runs on QNX 8.0', el: () => <Shot src="allowed-faster.png" what="" marks={[call(0.3, 3.2, VERDICT), { ...call(3.8, 9.4, STRIP, 'from the first word to the decision'), below: true }]} /> },
+  // Avatar clips (LatentSync on the narration) start exactly on their line, so the lips stay on the voice.
+  { id: 'avatar-L03', at: line(3), third: 'Attention Gate · runs on QNX 8.0', el: () => <Shot src="avatar-L03.mp4" what="" /> },
+  { id: 'allowed', at: line(3) + 4.1, el: () => <Shot src="allowed-faster.png" what="" marks={[call(0.2, 2.3, VERDICT), { ...call(2.6, 8.2, STRIP, 'from the first word to the decision'), below: true }]} /> },
   { id: 'slower', at: line(5) - 0.3, el: () => <Shot src="slower-reduces.png" what="" marks={[call(0.3, 3.2, VERDICT)]} /> },
   { id: 'qnx-live', at: line(6) - 0.3, third: 'Live on QNX 8.0 Screen, in a UTM VM', el: () => <Shot src="qnx-screen.mp4" what="" /> },
   { id: 'timing', at: line(7) - 0.3, el: () => <Timing /> },
@@ -40,7 +41,8 @@ const starts: Scene[] = [
   { id: 'doors', at: line(17) - 0.3, el: () => <Doors /> },
   { id: 'checker', at: line(18) - 0.3, el: () => <Checker /> },
   { id: 'breadth', at: line(19) - 0.3, el: () => <Breadth /> },
-  { id: 'close', at: line(20) - 0.3, beats: [END + 0.8], el: (b) => <Close beats={b} /> },
+  { id: 'avatar-L20', at: line(20), el: () => <Shot src="avatar-L20.mp4" what="" /> },
+  { id: 'close', at: line(20) + 4.7, beats: [line(20) + 4.7], el: (b) => <Close beats={b} /> },
 ];
 const total = f(END + HOLD);
 export const scenes = starts.map((s, i) => ({ ...s, from: f(s.at), to: i + 1 < starts.length ? f(starts[i + 1].at) : total }));
