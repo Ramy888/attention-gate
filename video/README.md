@@ -86,7 +86,7 @@ re-voicing; L16 still holds (0 wrong allows in both settings).
 
 ## Published
 
-- **Dec 12, v2 (current):** https://youtu.be/xPnHD5uxpc4, unlisted, on the Per Second channel. 2:53, 1080p, -14 LUFS:
+- **Dec 12, v2 (current):** https://youtu.be/xPnHD5uxpc4, public (switched Dec 12 for Devpost, which refuses unlisted videos), on the Per Second channel. 2:53, 1080p, -14 LUFS:
   logo, the narrated question ("Cars today keep voice assistants away from driving. What would it take to let one
   listen?", 89 characters, Cartesia), then the opener; ends on the logo. Replaces v1 (ZCMvePzt8fE, 2:47, deleted). AI use disclosed ("Yes"); not made for kids; YouTube checks: no issues found. The end card names
   `github.com/Ramy888/attention-gate`, which must exist before the video is shared. Final file:

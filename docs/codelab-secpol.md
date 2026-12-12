@@ -3,8 +3,8 @@
 **What you'll do:** take a small multi-process QNX 8.0 app in which any process can reach any other, and lock it
 down so that each process can reach only the channels it needs. You'll check the result with an "intruder" program
 that tries every door, and you'll use `secpolgenerate` to find the rules you missed. Along the way you'll hit the
-trap that cost us four reboots: **under a policy, a typed process cannot open a socket until you grant io-sock's
-`network/jailroot` ability.**
+trap that cost us four reboots: **with a policy pushed at run time on the stock image, a typed process cannot open
+a socket until you grant io-sock's `network/jailroot` ability.**
 
 **Time:** about 45 minutes. **Level:** you can build and run a C program on QNX 8.0.
 
@@ -211,11 +211,16 @@ live setup. Nothing in the policy forbade sockets, so what was missing?
 
 `secpolgenerate` reported that a typed process failed to use **"ability id 90"**: a dynamic ability with no name in the
 log. Dynamic abilities get their ids at run time, and `procmgr_ability_lookup()` maps a name to its id. Looking up
-io-sock's abilities showed that id 90 was **`network/jailroot`**. The QNX abilities reference says: "If security
-policies are used, the network jail that a process is in is determined by its security type."
+io-sock's abilities showed that id 90 was **`network/jailroot`**.
 
-So, **under a policy, io-sock hands out a socket only to a type that holds `network/jailroot`.** The fix has two
-parts. Declare the custom ability, then grant it, with `nonroot` because the Bridge runs as a normal user:
+The QNX abilities reference describes `network/jailroot` as the control for "who can make use of the root network
+jail when security policies are not in use", and adds: "If security policies are used, the network jail that a
+process is in is determined by its security type." Our setup sits between those two cases. io-sock was started by
+the stock image's boot script before we pushed the policy, and it was never moved to a policy type. So it kept
+checking `network/jailroot`, while our processes were now typed and lacked it.
+
+So, **with a policy pushed at run time on the stock image, io-sock gives a socket only to a type that holds
+`network/jailroot`.** The fix has two parts. Declare the custom ability, then grant it, with `nonroot` because the Bridge runs as a normal user:
 
 ```
 ability network/jailroot;   # io-sock's own (dynamic) ability
@@ -256,9 +261,15 @@ ability instead of failing.
 ## 10. What you've done
 
 - Turned a message-passing design into a policy: one type per process and one `channel connect` per arrow.
-- Checked it both ways with an intruder: refusals where there should be none of access, and access where it must remain.
+- Checked it both ways with an intruder: refused where a process has no business, reached where it must.
 - Used `secpolgenerate` in monitoring mode to find exactly what was missing.
 - Unlocked sockets for typed processes with io-sock's `network/jailroot` ability and the `nonroot` qualifier.
+
+**Going further: a production image.** The io-sock docs describe the documented route for systems with a policy:
+run io-sock as a non-root user and, once it has started, `sysctl qnx.sec.transition=1` so that it switches to its
+own security type. Put the policy in the boot image (`/proc/boot/secpol.bin`) and start every process with a type.
+We have not tested that route; in it, the network jail follows the security type, and the `network/jailroot`
+grant from step 8 may not be needed.
 
 **References (QNX 8.0 docs):** the security policy language (`secpol_language.html`), "Using secpolgenerate on a
 secure system" (`using_secpolgenerate_secure_system.html`), the abilities reference (`abilities_reference.html`), and
