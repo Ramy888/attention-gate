@@ -40,7 +40,7 @@ Cut order when over time: beat 6, then (d) in beat 5, then the blink shot in bea
 | Forged logs caught | 6 / 6 | `tools/checker/tamper_test.sh` |
 | Reading rate | about 1 every 0.6 s | RESULTS.md timing |
 
-## Script (draft; ~1,550 characters, 20 lines at ~12 characters per second of slot)
+## Script (approved Dec 12; 1,543 characters, every line 13 characters per second or less; timed copy in `narration.json`)
 
 | # | Slot | Narration | On screen |
 |---|---|---|---|
@@ -65,8 +65,8 @@ Cut order when over time: beat 6, then (d) in beat 5, then the blink shot in bea
 | L19 | 2:22-2:32 | The same gate fits any command that should only run while someone is watching. | robot go, pump, crane (cut first) |
 | L20 | 2:32.5-2:38 | AI watches the driver. A plain C rule on QNX decides. | the line, then the end card |
 
-Before recording the voice: check characters per second with a script over this table, and recount L15 (the
-longest line).
+Pace checked (L15 is the fastest at 12.9 characters per second). L15 and L16 carry the load numbers: if the Dec 13
+re-run on session D changes them, only those two lines are re-voiced.
 
 ## Footage to capture
 
