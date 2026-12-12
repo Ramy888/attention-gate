@@ -1,0 +1,67 @@
+== date
+Sat Dec 12 20:58:06 UTC 2026
+== uid 40 in passwd?
+no uid 40 entry
+== ability_id as qnxuser, no policy pushed yet
+network/jailroot = 90
+network/privport = 85
+no/such-ability: not created yet (temporary id 1048576)
+== compile: full policy and a copy without network/jailroot, both mutable (-m)
+compiled ag-m.bin
+compiled ag-nojail-m.bin
+== push the no-jailroot policy, then push it again (mutable re-push)
+first push rc=0
+second push rc=0
+== start secpolgenerate in monitoring mode as secpolgen_t (codelab step 7 line)
+== Bridge as bridge_t WITHOUT network/jailroot
+udp: Operation not permitted
+== /dev/secpolgenerate/errors
+2026-12-12 20:58:13 pidin (pid:1843232 type:default) failed to use ability xprocess_query:40 as non-root
+2026-12-12 20:58:13 unexpected ability id 90 in trace event
+2026-12-12 20:58:13 bridge (pid:1888292 type:bridge_t) failed to use ability unknown as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:21 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:20 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:22 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:24 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:30 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:33 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:36 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:36 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:521 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:0 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:49 as non-root
+2026-12-12 20:58:13 slay (pid:1921056 type:default) failed to use ability xprocess_query:40 as non-root
+
+# === Rules for type default ============
+allow default self:ability {
+    nonroot
+    xprocess_query:0,20-22,24,30,33,36,40,49,521
+};
+
+== push the FULL policy over it (mutable)
+push full rc=0
+== Bridge as bridge_t WITH network/jailroot
+READY bridge udp=5612 pid=2027555
+== ability_id as qnxuser, policy pushed
+network/jailroot = 90
+network/privport = 85
+no/such-ability: not created yet (temporary id 1048576)
+== done

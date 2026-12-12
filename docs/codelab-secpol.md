@@ -14,7 +14,8 @@ open a socket until we granted io-sock's `network/jailroot` ability.**
 - QNX SDP 8.0. Our `make qnx` runs `qcc` inside a Docker container named `qnx-build`; `tools/install-qnx-sdp.sh`
   sets it up (it needs your myQNX login). Building with `qcc` directly works the same way.
 - The example: `git clone https://github.com/Ramy888/attention-gate`. Every file named below is in that repo. The
-  intruder outputs and the monitor's rules shown below are excerpts from real runs, saved in `evidence/sealed/`.
+  outputs shown below are excerpts from real runs, saved in `evidence/sealed/` (Dec 10) and
+  `evidence/codelab-check/` (Dec 12, a re-run of steps 4, 7 and 8 with `tests/qnx/codelab_check.sh`).
 
 The policy is pushed at run time on the stock image: no custom boot image.
 
@@ -152,13 +153,14 @@ sudo secpolpush attention_gate.bin
 - **Where to compile:** the QNX docs say `secpolcompile` "must be run from the host" (Linux or Windows). The SDP also
   ships an x86_64 target binary (`target/qnx/x86_64/usr/bin/secpolcompile`). We first compiled in the SDP container
   on the host, then on the target with that binary (`README.md`, "Try it"). Either way, copy the `.bin` to the target.
-- **Push once per boot.** On our stock image, a second `secpolpush` failed with "File exists" until a reboot. Run
-  step 2, the no-policy picture, *before* the push.
+- **Without `-m`, push once per boot.** On our stock image, a second push of a policy compiled without `-m` failed
+  with "File exists" until a reboot. Run step 2, the no-policy picture, *before* the first push.
 
-> **Tip: use `-m` while you iterate.** We compiled without it. Per the QNX docs, a policy compiled without `-m` "is
-> immutable and once pushed, cannot be changed", which matches the reboots it cost us (four, over the whole
-> exercise). The docs say `secpolcompile -m` makes a mutable policy that "can be pushed to the microkernel multiple
-> times". We didn't test `-m`; use it during development and drop it for the final image.
+> **Tip: use `-m` while you iterate.** Per the QNX docs, a policy compiled without `-m` "is immutable and once
+> pushed, cannot be changed". We learned that the slow way: four reboots over the whole exercise. With `-m` the
+> policy is mutable. On Dec 12 we compiled two variants with `secpolcompile -m`, pushed one twice, then pushed the
+> other over it: all three pushes returned 0, with no reboot (`evidence/codelab-check/transcript.txt`). Use `-m`
+> during development and drop it for the final image.
 
 ## 5. Start every process with its type
 
@@ -225,17 +227,15 @@ allow_attach secpolgen_t /dev/secpolgenerate/...;
 allow_attach secpolgen_t /dev/name/local/_tracelog;
 ```
 
-Start it as that type, run your app, then read the errors. **This command line is reconstructed:** we didn't log the
-exact one. It combines the docs' example, `on -T secpolgen_t -u 40 secpolgenerate`, with what we needed on a stock
-image (`-S` on both, so `on` finds the type and the monitor can name types):
+Start it as that type, run your app, then read the errors. This is the docs' example, `on -T secpolgen_t -u 40
+secpolgenerate`, with `-S` added on both sides for a stock image (so `on` finds the type and the monitor can name
+types). We ran exactly this on Dec 12 (`tests/qnx/codelab_check.sh`; uid 40 needs no `/etc/passwd` entry):
 
 ```sh
 sudo on -S attention_gate.bin -T secpolgen_t -u 40 secpolgenerate -S attention_gate.bin &
 # ... run the chain ...
 cat /dev/secpolgenerate/errors
 ```
-
-Check `use secpolgenerate` on your target if it complains.
 
 Each error comes out as a ready-made `allow … { … }` rule. We saved them to
 `evidence/sealed/secpolgenerate-missing-rules.txt`. For the chain's own arrows they hold nothing: every connection
@@ -250,17 +250,32 @@ the chain needs was already allowed. What they do hold:
 ## 8. The socket trap: network/jailroot
 
 The repo's policy already contains this fix (the `ability network/jailroot;` line and the two `network/jailroot`
-grants). To see the failure yourself, remove those lines, reboot (the pushed policy can't be replaced), push again
-and start the Bridge. Without the fix, the Bridge exits at startup: `src/bridge.c` calls `socket()` + `bind()` and
-prints `udp: <error>` before it ever says `READY`. We didn't keep that error text.
+grants). To see the failure yourself, compile a copy without them and push it (with `-m`, no reboot needed):
 
-How we found it, from our notes (`tests/qnx/RESULTS.md`, Dec 10):
+```sh
+grep -v 'network/jailroot' attention_gate.pol > ag-nojail.pol
+secpolcompile -m -o ag-nojail-m.bin ag-nojail.pol && sudo secpolpush ag-nojail-m.bin
+sudo on -S ag-nojail-m.bin -T bridge_t -u 1000 ./bridge 5611
+```
 
-1. With a policy pushed, no typed process could open a socket. That included the Bridge's UDP socket and, in the live
-   setup, the frame source's TCP socket.
-2. `secpolgenerate` reported that a typed process failed to use **"ability id 90"**: a dynamic ability, logged by
-   number.
-3. `procmgr_ability_lookup()` maps a name to its id, and the id of io-sock's `network/jailroot` was 90.
+Real output (Dec 12, `evidence/codelab-check/transcript.txt`): the Bridge's `socket()` + `bind()` fails before it
+ever says `READY`:
+
+```
+udp: Operation not permitted
+```
+
+And the monitor from step 7, running against that same policy, logged:
+
+```
+unexpected ability id 90 in trace event
+bridge (pid:1888292 type:bridge_t) failed to use ability unknown as non-root
+```
+
+That's the whole clue: a typed process was refused an ability the policy doesn't know, so the monitor can only give
+its number. `procmgr_ability_lookup()` maps a name to its id, and the helper below shows that io-sock's
+`network/jailroot` is 90 on this image. We first hit this on Dec 10, when no typed process could open a socket:
+the Bridge's UDP socket and, in the live setup, the frame source's TCP socket (`tests/qnx/RESULTS.md`).
 
 The fix has two parts. Declare the custom ability, then grant it, with `nonroot` because the Bridge runs as a normal
 user:
@@ -285,8 +300,8 @@ Either may explain why io-sock fell back to checking `network/jailroot`. Whateve
 is what made sockets work. (On the offline SDP help, `network/jailroot` isn't listed; the online "Abilities
 Reference" has it.)
 
-**Naming an unknown ability id yourself.** We used `procmgr_ability_lookup()`. Here is a small helper. **It has not
-been compiled or run;** it is checked only against `sys/procmgr.h` in the SDP:
+**Naming an unknown ability id yourself.** Here is the helper (`tests/qnx/ability_id.c`; it builds cleanly with
+`qcc -Wall -Wextra`):
 
 ```c
 /* ability_id.c: print the id of each custom ability name given.
@@ -310,9 +325,18 @@ int main(int argc, char **argv) {
 }
 ```
 
-Run it as `./ability_id network/jailroot network/privport`. Per the docs, the lookup returns a negative errno on
-error. For a name that doesn't exist yet, it returns a temporary id with the `PROCMGR_AID_UNCREATED` bit set. The SDP
-also declares `procmgr_ability_name()`, which goes the other way (id to name). We haven't tried it.
+Real output as `qnxuser` on our QNX 8.0 VM (Dec 12), the same before and after a policy was pushed:
+
+```
+$ ./ability_id network/jailroot network/privport no/such-ability
+network/jailroot = 90
+network/privport = 85
+no/such-ability: not created yet (temporary id 1048576)
+```
+
+1048576 is `0x100000`, the `PROCMGR_AID_UNCREATED` bit: for a name that doesn't exist yet, the lookup returns a
+temporary id instead of failing. The SDP also declares `procmgr_ability_name()`, which goes the other way (id to
+name). We haven't tried it.
 
 ## 9. Other traps we hit
 
@@ -347,7 +371,7 @@ type. Whether the `network/jailroot` grant from step 8 is still needed there, we
 - `procmgr_ability_lookup()`;
 - the `secpolcompile`, `secpolpush`, `secpolgenerate` and `on` utility pages.
 
-*Written Dec 2026 for the QNX Global Hackathon, from the Attention Gate project. The intruder outputs and monitor
-rules shown are from real QNX 8.0 runs (`evidence/sealed/`, `evidence/sealed-live/`). The step 8 history comes from
-our run notes, the secpolgenerate command line in step 7 is reconstructed, and the C helper is untested; each is
-marked where it appears.*
+*Written Dec 2026 for the QNX Global Hackathon, from the Attention Gate project. Every output shown is from a real
+QNX 8.0 run: `evidence/sealed/` and `evidence/sealed-live/` (Dec 10), and `evidence/codelab-check/` (Dec 12, steps 4,
+7 and 8 re-run with `tests/qnx/codelab_check.sh`). Untested parts are marked where they appear: the minimum server
+grants in step 3, why io-sock checks `network/jailroot` here, and the production-image route.*
