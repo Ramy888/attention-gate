@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Composition, Sequence, staticFile } from 'remotion';
-import { Breadth, Checker, Close, Doors, Faults, Load, Proof, Timing } from './cards';
+import { Breadth, Checker, Close, Doors, Faults, Load, Proof, Question, Timing } from './cards';
 import { Captions, CrossFade, D, LowerThird, Mark, Rect, Shot, T } from './kit';
 import { LogoIntro } from './logo';
 
@@ -8,7 +8,8 @@ const FPS = 30;
 const line = (n: number) => D.segments[n - 1].start as number;
 const END = D.segments[D.segments.length - 1].end as number;
 const HOLD = 7; // end card
-const INTRO = 45; // frames of logo before the opener; everything else is shifted by it
+const INTRO = 45; // frames of logo, then the narrated question; the timeline is shifted by both
+const QUESTION = 186; // question.wav: 0.36-5.63 s of speech
 const f = (s: number) => Math.round(s * FPS);
 
 // Hero stills are 1280x800 fitted to the 1920x960 stage (x1.2, 192 px each side); the diagram is 1600x1000 (x0.96).
@@ -55,7 +56,11 @@ if (scenes.some((s) => s.to <= s.from)) throw new Error('scene order broken: ' +
 const Demo: React.FC = () => (
   <AbsoluteFill style={{ background: T.bar }}>
     <Sequence name="logo" durationInFrames={INTRO + 10}><LogoIntro len={INTRO + 10} /></Sequence>
-    <Sequence name="timeline" from={INTRO}>
+    <Sequence name="question" from={INTRO} durationInFrames={QUESTION + 10}>
+      <CrossFade><Question /></CrossFade>
+      <Audio src={staticFile('voice/question.wav')} />
+    </Sequence>
+    <Sequence name="timeline" from={INTRO + QUESTION}>
     {scenes.map((s, i) => {
       const len = s.to - s.from + (i + 1 < scenes.length ? 10 : 0); // stays under the next scene while it fades in
       return (
@@ -75,4 +80,4 @@ const Demo: React.FC = () => (
   </AbsoluteFill>
 );
 
-export const Root: React.FC = () => <Composition id="Demo" component={Demo} width={1920} height={1080} fps={FPS} durationInFrames={INTRO + total} />;
+export const Root: React.FC = () => <Composition id="Demo" component={Demo} width={1920} height={1080} fps={FPS} durationInFrames={INTRO + QUESTION + total} />;

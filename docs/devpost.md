@@ -14,8 +14,10 @@ act on evidence it cannot prove is fresh.
 
 ## Inspiration
 
-Cars are filling up with voice assistants that can change how the car behaves. "Faster", "resume" and "open the
-window" are harmless when the driver is watching the road and risky when they are not. Driver-monitoring cameras
+Cars are filling up with voice assistants, but they are kept away from driving: you can ask for a warmer cabin or
+faster wipers, not a higher cruise speed. That line exists because the car cannot know whether the driver was paying
+attention while asking. Commands like "faster" and "resume" are harmless when the driver is watching the road and
+risky when they are not. Driver-monitoring cameras
 already exist, but the question that matters is not "is the driver looking right now?". It is "was the driver
 looking the whole time they were asking, and can the system prove it with evidence that is not stale?". A camera
 that freezes, a vision model that stalls under load, or a message that arrives late can all make an old "looking
@@ -28,6 +30,11 @@ Attention Gate holds every voice command that raises risk until QNX can show fre
 driver faced forward for the whole request, from the moment their voice began to the moment of the decision.
 Commands that only reduce risk ("slower", "cancel") are never held. A decline is final: the driver simply asks
 again, and the car acts at most once per request.
+
+"Faster" is the hardest test case on purpose: if the gate handles the command where acting on a distracted driver
+matters most, lower-stakes commands are easy. The gate only decides whether a request may be passed on; the car's
+own systems still own the speed (here a simulated cluster with 50-120 km/h limits), and the driver can always
+override.
 
 - **Watcher** (AI, MediaPipe on QNX) turns each camera frame into FORWARD, AWAY, CLOSED or UNKNOWN, stamped with
   the frame's original capture time. A picture that does not change for a second is UNKNOWN: a stuck camera
@@ -100,5 +107,5 @@ C, Python, MediaPipe, Vosk, UTM / QEMU, Docker
 
 ## Limits (also in the README)
 
-The car is simulated, the camera is a laptop camera at 10 fps, and QNX runs in an emulated VM, so timings are
+This is a prototype, not a safety-certified system. The car is simulated, the camera is a laptop camera at 10 fps, and QNX runs in an emulated VM, so timings are
 comparative. One driver, one sitting. A photo held up to the camera is not caught.

@@ -143,3 +143,12 @@ export const Close: React.FC<Beats> = ({ beats: [end = 150] }) => {
 };
 
 export const stage = STAGE;
+
+/** Before the opener: the question the video answers, in Ramy's voice (public/voice/question.wav: the second
+ *  sentence starts at 4.0 s). The card text is the caption. */
+export const Question: React.FC = () => (
+  <AbsoluteFill style={{ background: T.bg, fontFamily: F.ui, color: T.ink, alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 160px' }}>
+    <In at={8}><div style={{ fontSize: 64, fontWeight: 600, lineHeight: 1.25 }}>Cars today keep voice assistants away from driving.</div></In>
+    <In at={118}><div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.2, color: T.blue, marginTop: 56 }}>What would it take to let one listen?</div></In>
+  </AbsoluteFill>
+);

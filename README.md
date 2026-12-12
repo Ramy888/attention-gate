@@ -7,6 +7,14 @@ A voice command that changes how the car behaves ("faster", "resume") should onl
 at the road while asking. Attention Gate holds every such command until QNX can show fresh, timestamped proof
 that the driver faced forward for the whole request. "Slower" and "cancel" only reduce risk, so they are never held.
 
+Today's in-car voice assistants stay away from driving functions: you can ask for a warmer cabin or faster wipers,
+not a higher cruise speed, because the car cannot know the driver was paying attention while asking. Attention Gate
+is the evidence a car would need before it could accept such a command. "Faster" is the hardest test case on
+purpose: if the gate handles the command where acting on a distracted driver matters most, lower-stakes commands are
+easy. The gate only decides whether a request may be passed on; the car's own systems still own the speed (here a
+simulated cluster with 50-120 km/h limits), and the driver can always override. This is a prototype, not a safety-
+certified system.
+
 ![The hero frame: a QNX Screen window on QNX 8.0, drawn from a QNX replay. "faster" was declined because the driver looked 21 degrees left](docs/hero.png)
 
 *A QNX `screenshot` of the `hero` program on QNX Screen, drawn from the logs of a QNX replay: "faster" was
@@ -107,6 +115,7 @@ The Watcher needs Python 3 with MediaPipe on the target and Google's `face_landm
 ## Limits
 
 - The car is simulated; the actuator is a logged "player".
+- A prototype, not a safety-certified system; it decides whether a command may pass, never how the car drives.
 - The camera is a laptop camera at 10 fps, and QNX runs in an emulated VM: timings are comparative, not a
   production latency claim.
 - Thresholds were tuned on one driver in one sitting. A glance shorter than the reading gap can pass as a blink.
