@@ -26,7 +26,7 @@ declined because the driver looked 21° left during the request. The car is simu
 |---|---|
 | Held-out session D, 96 requests that should be refused | **95 refused**; a naive gate ("is the newest reading forward?") refuses 74 |
 | Same session, 199 requests that should be allowed | 184 allowed (7.5% false declines) |
-| Under CPU load, with QNX priorities (Gatekeeper FIFO 30, pinned) vs all at equal priority | false declines 9.5% vs 20.8% (unloaded 7.5%); 0 wrong allows in both (held-out D, current thresholds) |
+| Under CPU load, with QNX priorities (Gatekeeper FIFO 30) vs all at equal priority | false declines 9.5% vs 20.8% (unloaded 7.5%); 0 wrong allows in both (held-out D, current thresholds) |
 | Faults: no new frames, an old frame re-delivered, a frozen picture, Watcher crash, resmgr hung or killed | **30/30**: every fault declines within F + 1 s, and the chain allows again after recovery |
 | Security policy: one type per process (`policy/attention_gate.pol`) | without it, any user process made the car act on a forged "faster"; with it, only the Gatekeeper reaches the car |
 | The whole chain sealed, real Watcher, frames streamed from the Mac | 96 decisions, 0 wrong allows of 17, Checker 0 violations |
@@ -45,7 +45,7 @@ flowchart LR
   fs --> w[Watcher<br/>MediaPipe, Python<br/>FORWARD / AWAY / CLOSED / UNKNOWN]
   w -->|write, uid 1001 only| rm[/dev/attention<br/>resource manager, C]
   mic[Listener<br/>Mac mic, Vosk] -->|UDP: START at voice onset,<br/>then TRANSCRIPT| br[Bridge, C]
-  br -->|MsgSend| gk[Gatekeeper, C<br/>FIFO 30, pinned]
+  br -->|MsgSend| gk[Gatekeeper, C<br/>FIFO 30]
   rm -->|read| gk
   gk -->|MsgSend ACT, with deadline| pl[player<br/>the car, simulated]
   gk -.->|decisions.log| ck[Checker<br/>independent, Python]
@@ -73,8 +73,8 @@ flowchart LR
   each reading is accepted and keeps its own log for the Checker.
 - **Native message passing:** Bridge → Gatekeeper → player with `name_attach` / `MsgSend` / `MsgReply`; the reply
   is the decision, so nothing is lost between processes.
-- **Real-time scheduling:** with the Gatekeeper and Bridge at FIFO 30/29 and pinned, false declines under 4 CPU hogs
-  stay near the unloaded level (9.5% vs 7.5%); at equal priority the Watcher starves and they rise to 20.8%. The gate stays safe in both.
+- **Real-time scheduling:** with the Gatekeeper and Bridge at FIFO 30/29, false declines under 4 CPU hogs
+  stay near the unloaded level (9.5% vs 7.5%); at equal priority the Watcher starves and they rise to 20.8%. Wrong allows stay at 0 in both.
 - **Timeouts:** `TimerTimeout` around every blocking call; all times are `CLOCK_MONOTONIC` from the frame's capture.
 - **Security policies:** `secpolpush` at run time on the stock image, one type per process, `allow_attach` for each
   name, connect rules only along the arrows above. io-sock's own `network/jailroot` ability is what lets a typed

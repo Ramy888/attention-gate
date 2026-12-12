@@ -54,18 +54,20 @@ override.
 Everything that decides runs on **QNX 8.0** (x86_64, in a UTM/QEMU VM on an Apple-silicon Mac, built with `qcc`
 from QNX SDP 8.0 in a Docker container):
 
-- `/dev/attention` is a **resource manager** in C. It accepts readings only from the Watcher's uid, stamps when
+- `/dev/attention` is a **resource manager** in C (`src/attn_resmgr.c`). It accepts readings only from the Watcher's uid, stamps when
   each is accepted and keeps its own log.
-- Bridge → Gatekeeper → player use **native message passing** (`name_attach`, `MsgSend`, `MsgReply`). The reply is
+- Bridge → Gatekeeper → player (`src/bridge.c`, `src/gatekeeper.c`, `src/player.c`) use **native message passing** (`name_attach`, `MsgSend`, `MsgReply`). The reply is
   the decision, and every blocking call has a **`TimerTimeout`**, so a hung component means a decline, never a hang.
-- The Gatekeeper and Bridge run at **FIFO priority** on a pinned core. Under four CPU hogs, false declines stayed
+- The Gatekeeper and Bridge run at **FIFO priority**. Under four CPU hogs, false declines stayed
   near the unloaded level with priorities (9.5% vs 7.5%) and more than doubled to 20.8% at equal priority, while
   wrong allows stayed at 0.
 - A **QNX security policy** gives every process its own type. Without it, any user process could make the car act
   on a forged "faster"; with it, only the Gatekeeper can reach the car, and the network-facing Bridge reaches only
   the Gatekeeper. `secpolgenerate` in monitoring mode showed that io-sock needs its own `network/jailroot`
   ability before a typed process may open a socket.
-- The hero frame is a C program drawing on **QNX Screen**, fed by the chain's logs.
+- The hero frame is a C program (`src/hero/`) drawing on **QNX Screen**, fed by the chain's logs.
+- Proof it runs on QNX: `make qnx` builds every binary with `qcc`; the per-run logs, `pidin` captures and results
+  are in `evidence/` and `tests/qnx/RESULTS.md`.
 
 I recorded four sessions of myself in one sitting, following spoken cues (look at the mirror, the phone, the
 radio). The thresholds were tuned on three of them and locked with a sha256 before the fourth was scored.
