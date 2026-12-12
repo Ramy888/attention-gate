@@ -20,3 +20,8 @@ tools/qnx-setup-*.run
 tools/docker-mac/
 /qnx/
 models/
+# video edit: packages, renders, and media (voice, footage) stay local
+video/edit/node_modules/
+video/edit/public/voice/
+video/edit/public/footage/
+video/edit/public/

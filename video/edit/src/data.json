@@ -1,0 +1,289 @@
+{
+ "theme": {
+  "bg": "#0d1117",
+  "card": "#161b22",
+  "line": "#30363d",
+  "ink": "#e6edf3",
+  "muted": "#8b949e",
+  "bar": "#010409",
+  "blue": "#58a6ff",
+  "green": "#2ea043",
+  "red": "#da3633",
+  "amber": "#d29922"
+ },
+ "narration": true,
+ "segments": [
+  {
+   "id": "L01",
+   "start": 0.5,
+   "end": 5,
+   "text": "You glance at your phone and say: faster."
+  },
+  {
+   "id": "L02",
+   "start": 5,
+   "end": 8,
+   "text": "Should the car listen?"
+  },
+  {
+   "id": "L03",
+   "start": 8.5,
+   "end": 15,
+   "text": "Attention Gate acts only if it can prove you were watching the road."
+  },
+  {
+   "id": "L04",
+   "start": 15,
+   "end": 21,
+   "text": "The whole time you were asking, not just the moment it heard you."
+  },
+  {
+   "id": "L05",
+   "start": 21,
+   "end": 24,
+   "text": "Slower and cancel always pass."
+  },
+  {
+   "id": "L06",
+   "start": 24.5,
+   "end": 32,
+   "text": "The camera's AI turns each frame into a reading: forward, away, eyes closed, or unknown."
+  },
+  {
+   "id": "L07",
+   "start": 32,
+   "end": 40,
+   "text": "Each reading keeps its frame's capture time, so a late or repeated frame never looks current."
+  },
+  {
+   "id": "L08",
+   "start": 40,
+   "end": 47,
+   "text": "The window opens when your voice begins, and the decision waits for one more reading."
+  },
+  {
+   "id": "L09",
+   "start": 47,
+   "end": 54,
+   "text": "Anything missing, late or frozen is a no. You just ask again."
+  },
+  {
+   "id": "L10",
+   "start": 54.5,
+   "end": 63,
+   "text": "On a session held out from tuning, it refused ninety-five of ninety-six commands it should have refused.",
+   "caption": "On a session held out from tuning, it refused 95 of 96 commands it should have refused."
+  },
+  {
+   "id": "L11",
+   "start": 63,
+   "end": 68,
+   "text": "A gate checking only the latest reading: seventy-four.",
+   "caption": "A gate checking only the latest reading: 74."
+  },
+  {
+   "id": "L12",
+   "start": 68,
+   "end": 74,
+   "text": "Every fault we threw at it, it declined, then recovered."
+  },
+  {
+   "id": "L13",
+   "start": 74.5,
+   "end": 84,
+   "text": "The AI runs on QNX, but it doesn't decide. A plain C rule does."
+  },
+  {
+   "id": "L14",
+   "start": 84,
+   "end": 98,
+   "text": "Readings go through a resource manager only the Watcher may write to; requests and decisions travel by QNX message passing, every wait with a timeout."
+  },
+  {
+   "id": "L15",
+   "start": 98.5,
+   "end": 110,
+   "text": "Under heavy CPU load, real-time priorities keep the gate on time. At equal priority, the AI starves, and false declines more than double, to twenty-one percent.",
+   "caption": "Under heavy CPU load, real-time priorities keep the gate on time. At equal priority, the AI starves, and false declines more than double, to 21%."
+  },
+  {
+   "id": "L16",
+   "start": 110,
+   "end": 120,
+   "text": "It still never allows wrongly. It just says no more often."
+  },
+  {
+   "id": "L17",
+   "start": 120,
+   "end": 132,
+   "text": "Without a security policy, any process could make the car act on a forged command. With one, only the Gatekeeper can reach the car."
+  },
+  {
+   "id": "L18",
+   "start": 132,
+   "end": 142,
+   "text": "And a separate checker re-verifies every decision from QNX's own logs, and catches forged ones."
+  },
+  {
+   "id": "L19",
+   "start": 142,
+   "end": 152,
+   "text": "The same gate fits any command that should only run while someone is watching."
+  },
+  {
+   "id": "L20",
+   "start": 152.5,
+   "end": 158,
+   "text": "AI watches the driver. A plain C rule on QNX decides."
+  }
+ ],
+ "voice": [
+  2.79,
+  1.1,
+  3.88,
+  3.32,
+  2.52,
+  6.63,
+  6.07,
+  5.26,
+  4.04,
+  6.56,
+  3.39,
+  3.61,
+  4.9,
+  8.97,
+  10.83,
+  3.59,
+  8.4,
+  6.88,
+  4.24,
+  4.41
+ ],
+ "captions": [
+  {
+   "start": 0.5,
+   "end": 3.54,
+   "text": "You glance at your phone and say: faster."
+  },
+  {
+   "start": 5,
+   "end": 6.35,
+   "text": "Should the car listen?"
+  },
+  {
+   "start": 8.5,
+   "end": 12.629999999999999,
+   "text": "Attention Gate acts only if it can prove you were watching the road."
+  },
+  {
+   "start": 15,
+   "end": 18.57,
+   "text": "The whole time you were asking, not just the moment it heard you."
+  },
+  {
+   "start": 21,
+   "end": 23.77,
+   "text": "Slower and cancel always pass."
+  },
+  {
+   "start": 24.5,
+   "end": 31.38,
+   "text": "The camera's AI turns each frame into a reading: forward, away, eyes closed, or unknown."
+  },
+  {
+   "start": 32,
+   "end": 35.022608695652174,
+   "text": "Each reading keeps its frame's capture time,"
+  },
+  {
+   "start": 35.022608695652174,
+   "end": 38.32,
+   "text": "so a late or repeated frame never looks current."
+  },
+  {
+   "start": 40,
+   "end": 45.51,
+   "text": "The window opens when your voice begins, and the decision waits for one more reading."
+  },
+  {
+   "start": 47,
+   "end": 51.29,
+   "text": "Anything missing, late or frozen is a no. You just ask again."
+  },
+  {
+   "start": 54.5,
+   "end": 61.31,
+   "text": "On a session held out from tuning, it refused 95 of 96 commands it should have refused."
+  },
+  {
+   "start": 63,
+   "end": 66.64,
+   "text": "A gate checking only the latest reading: 74."
+  },
+  {
+   "start": 68,
+   "end": 71.86,
+   "text": "Every fault we threw at it, it declined, then recovered."
+  },
+  {
+   "start": 74.5,
+   "end": 79.65,
+   "text": "The AI runs on QNX, but it doesn't decide. A plain C rule does."
+  },
+  {
+   "start": 84,
+   "end": 89.07409395973154,
+   "text": "Readings go through a resource manager only the Watcher may write to; requests and"
+  },
+  {
+   "start": 89.07409395973154,
+   "end": 93.22,
+   "text": "decisions travel by QNX message passing, every wait with a timeout."
+  },
+  {
+   "start": 98.5,
+   "end": 103.50138888888888,
+   "text": "Under heavy CPU load, real-time priorities keep the gate on time."
+  },
+  {
+   "start": 103.50138888888888,
+   "end": 109.58,
+   "text": "At equal priority, the AI starves, and false declines more than double, to 21%."
+  },
+  {
+   "start": 110,
+   "end": 113.84,
+   "text": "It still never allows wrongly. It just says no more often."
+  },
+  {
+   "start": 120,
+   "end": 125.45615384615385,
+   "text": "Without a security policy, any process could make the car act on a forged command."
+  },
+  {
+   "start": 125.45615384615385,
+   "end": 128.65,
+   "text": "With one, only the Gatekeeper can reach the car."
+  },
+  {
+   "start": 132,
+   "end": 137.3095744680851,
+   "text": "And a separate checker re-verifies every decision from QNX's own logs,"
+  },
+  {
+   "start": 137.3095744680851,
+   "end": 139.12999999999997,
+   "text": "and catches forged ones."
+  },
+  {
+   "start": 142,
+   "end": 146.49,
+   "text": "The same gate fits any command that should only run while someone is watching."
+  },
+  {
+   "start": 152.5,
+   "end": 157.16,
+   "text": "AI watches the driver. A plain C rule on QNX decides."
+  }
+ ]
+}
