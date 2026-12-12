@@ -33,7 +33,7 @@ Cut order when over time: beat 6, then (d) in beat 5, then the blink shot in bea
 | Should-allow requests allowed | 184 / 199 | same run (15 false declines, 7.5%) |
 | Faults declined, chain recovers | 30 / 30 | `evidence/faults-frozen/transcript.txt` |
 | Decline time after a fault | under 3.1 s (bound 3.5 s) | same transcript |
-| False declines under load: priorities vs equal | 9.3% vs 47% | RESULTS.md replay/load table, session A, **Dec 6 lock: re-run on D with today's lock before the video** |
+| False declines under load: priorities vs equal | 9.5% vs 20.8% (0 wrong allows in both) | RESULTS.md "Dec 12 load test on D"; `evidence/load-D-prio`, `evidence/load-D-equal` |
 | Wrong allows under load | 0 in every setting | same |
 | Sealed chain, live frames | 0 / 17 wrong allows, 96 decisions | `evidence/sealed-live/` |
 | Checker violations | 0 over every recorded QNX run | `make judge` |
@@ -58,15 +58,15 @@ Cut order when over time: beat 6, then (d) in beat 5, then the blink shot in bea
 | L12 | 1:08-1:14 | Every fault we threw at it, it declined, then recovered. | 30/30 |
 | L13 | 1:14.5-1:24 | The AI runs on QNX, but it doesn't decide. A plain C rule does. | diagram: Watcher → /dev/attention → Gatekeeper |
 | L14 | 1:24-1:38 | Readings go through a resource manager only the Watcher may write to; requests and decisions travel by QNX message passing, every wait with a timeout. | nodes light up with "resource manager", "MsgSend", "TimerTimeout" |
-| L15 | 1:38.5-1:50 | Under heavy CPU load, real-time priorities keep the gate on time. At equal priority, the AI starves, and false declines jump to forty-seven percent. | bars 9% vs 47%, `pidin` card |
+| L15 | 1:38.5-1:50 | Under heavy CPU load, real-time priorities keep the gate on time. At equal priority, the AI starves, and false declines more than double, to twenty-one percent. | bars 9.5% vs 20.8%, `pidin` card |
 | L16 | 1:50-2:00 | It still never allows wrongly. It just says no more often. | "0 wrong allows" in both |
 | L17 | 2:00-2:12 | Without a security policy, any process could make the car act on a forged command. With one, only the Gatekeeper can reach the car. | terminal: REACHED player → REFUSED |
 | L18 | 2:12-2:22 | And a separate checker re-verifies every decision from QNX's own logs, and catches forged ones. | Checker output, 6/6 caught |
 | L19 | 2:22-2:32 | The same gate fits any command that should only run while someone is watching. | robot go, pump, crane (cut first) |
 | L20 | 2:32.5-2:38 | AI watches the driver. A plain C rule on QNX decides. | the line, then the end card |
 
-Pace checked (L15 is the fastest at 12.9 characters per second). L15 and L16 carry the load numbers: if the Dec 13
-re-run on session D changes them, only those two lines are re-voiced.
+Pace checked. L15 was rewritten Dec 12 for the D load test (13.9 characters per second, the fastest line) and needs
+re-voicing; L16 still holds (0 wrong allows in both settings).
 
 ## Footage to capture
 

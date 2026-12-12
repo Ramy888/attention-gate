@@ -48,7 +48,8 @@ from QNX SDP 8.0 in a Docker container):
 - Bridge → Gatekeeper → player use **native message passing** (`name_attach`, `MsgSend`, `MsgReply`). The reply is
   the decision, and every blocking call has a **`TimerTimeout`**, so a hung component means a decline, never a hang.
 - The Gatekeeper and Bridge run at **FIFO priority** on a pinned core. Under four CPU hogs, false declines stayed
-  at the unloaded level with priorities (9%) and rose to 47% at equal priority, while wrong allows stayed at 0.
+  near the unloaded level with priorities (9.5% vs 7.5%) and more than doubled to 20.8% at equal priority, while
+  wrong allows stayed at 0.
 - A **QNX security policy** gives every process its own type. Without it, any user process could make the car act
   on a forged "faster"; with it, only the Gatekeeper can reach the car, and the network-facing Bridge reaches only
   the Gatekeeper. `secpolgenerate` in monitoring mode showed that io-sock needs its own `network/jailroot`

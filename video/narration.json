@@ -74,7 +74,7 @@
   {
    "start": 98.5,
    "end": 110.0,
-   "text": "Under heavy CPU load, real-time priorities keep the gate on time. At equal priority, the AI starves, and false declines jump to forty-seven percent."
+   "text": "Under heavy CPU load, real-time priorities keep the gate on time. At equal priority, the AI starves, and false declines more than double, to twenty-one percent."
   },
   {
    "start": 110.0,

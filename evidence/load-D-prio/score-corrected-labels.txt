@@ -1,0 +1,15 @@
+run out/replay-D-dec12/rrun-prio: 5179 frames shown (rows 0-5178); part 0-1
+readings (label -> QNX state): AWAY->AWAY 90, AWAY->CLOSED 7, AWAY->UNKNOWN 4, CLOSED->CLOSED 8, FORWARD->CLOSED 7, FORWARD->FORWARD 530, GUARD->AWAY 33, GUARD->CLOSED 15, GUARD->FORWARD 26
+QNX vs Mac values on the same frame:
+  yaw: n=716 p50 0.07 p95 0.55 max 3.22 deg
+  pitch: n=716 p50 0.09 p95 0.75 max 4.08 deg
+  blink: n=716 p50 0.01 p95 0.08 max 0.28 
+timing (whole run):
+  capture gap between readings: n=719 p50 0.70 p95 0.93 max 3.30 s
+  accept delay (capture -> resmgr): n=720 p50 0.72 p95 0.98 max 3.30 s
+  wait after the TRANSCRIPT (td - transcript sent): n=331 p50 1.10 p95 1.77 max 2.64 s
+  waits over F=2.5: 6
+  START sent -> received (clock check, should be ~0): n=331 p50 0.00 p95 0.00 max 0.06 s
+requests: {'allow-requests': 201, 'decline-requests': 94, 'excluded-requests': 36, 'false-decline:away': 2, 'false-decline:eyes-closed': 5, 'false-decline:not-forward-at-onset': 9, 'false-decline:stale': 3, 'naive-allow-ALLOW': 198, 'naive-allow-DECLINE': 3, 'naive-decline-ALLOW': 21, 'naive-decline-DECLINE': 73, 'naive-excluded-ALLOW': 31, 'naive-excluded-DECLINE': 5}
+RESULT: wrong allows 0/94, false declines 19/201 (9.5%)
+NAIVE (newest reading FORWARD at the transcript): wrong allows 21/94, false declines 3/201 (1.5%)

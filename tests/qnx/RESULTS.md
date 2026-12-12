@@ -331,3 +331,29 @@ picture: declines" 3/3 within the 3.5 s bound and "after F3 clears: allowed agai
 Limit: a camera that freezes while adding noise to every frame, or someone holding up a photo, is not caught. The
 frame scan used the recordings (H.264 video through the export crop), not the raw camera; the live camera run will
 show whether the rule ever fires on a real, still scene.
+
+# Dec 12: load test re-run on held-out D with the current lock
+
+The Dec 6 load test (A, old lock: 9.3% vs 47%) predated the current thresholds. Re-run on D with `limits.lock`
+5394898d… and the Dec 10 build (VM checksums of all 9 run files matched the repo build). `sh run_replay.sh D.rgb
+limits.lock prio`, then `equal`, back to back on one boot; unloaded D is the Dec 8 run (not repeated). Mac load
+average 8-11 during both runs, mostly the VM itself (QEMULauncher ~240% CPU); nothing else heavy ran.
+
+| D, 4 CPU hogs | Labels | Wrong allows | False declines | Naive gate, same logs | Reading gap p50 / p95 | Waits over F |
+|---|---|---|---|---|---|---|
+| prio (Gatekeeper FIFO 30 + Bridge 29 pinned, hogs RR 5) | corrected | **0 / 94** | 19 / 201 (**9.5%**) | 21 / 94 wrong allows | 0.70 / 0.93 s | 6 |
+| prio | pre-registered | 0 / 86 | 18 / 190 (9.5%) | 20 / 86 | | |
+| equal (all RR 20, hogs RR 20) | corrected | **0 / 87** | 36 / 173 (**20.8%**) | 18 / 87 wrong allows | 0.82 / 1.71 s | 34 |
+| equal | pre-registered | 0 / 82 | 36 / 169 (21.3%) | 16 / 82 | | |
+| unloaded (Dec 8, for reference) | corrected | 1 / 96 | 15 / 199 (7.5%) | 22 / 96 | 0.60 / 0.70 s | |
+
+- Headline: with priorities, false declines stay near the unloaded level; at equal priority they more than double.
+  The added declines are mostly `stale` (19 vs 3): the starved Watcher's readings arrive too late. Wrong allows
+  stay 0 in both: under load the gate says no more often, never yes wrongly.
+- The frozen-picture rule did not fire in either run (0 `frozen` readings), so no decline came from it.
+- One run per setting. The prio figure moved from 5.2% (Dec 8, older build) to 9.5% today: that is the run-to-run
+  spread to read the gap against; equal is 11 points above prio.
+- equal had fewer requests (291 vs 331): the request driver plays the rest of the file after the Watcher is ready,
+  and the Watcher took longer to start under equal load.
+- The Checker: 0 violations on both (`make judge`). Logs, `pidin-during.txt` and both scores:
+  `evidence/load-D-prio/`, `evidence/load-D-equal/`.
