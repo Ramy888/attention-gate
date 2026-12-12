@@ -22,6 +22,9 @@ if (fs.existsSync(report)) {
     .map((c) => Number(c[5]));
   if (voice.length !== segments.length) throw new Error(`report has ${voice.length} lines, script has ${segments.length}`);
 }
+// L01 is no longer narrated: the driver says it in the opener scene (public/voice/faster.wav, the word at 0.9 s).
+Object.assign(segments[0], { start: 0.9, caption: '"Faster."' });
+if (voice) voice[0] = 1.0;
 const narration = fs.existsSync(`${here}public/voice/narration.wav`);
 const theme = { bg: '#0d1117', card: '#161b22', line: '#30363d', ink: '#e6edf3', muted: '#8b949e', bar: '#010409',
   blue: '#58a6ff', green: '#2ea043', red: '#da3633', amber: '#d29922' };

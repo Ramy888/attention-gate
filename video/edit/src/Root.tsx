@@ -19,7 +19,9 @@ const STRIP = hero(490, 236, 720, 130);
 type Scene = { id: string; at: number; el: (beats: number[]) => React.ReactElement; beats?: number[]; third?: string };
 // Every scene starts from a narration line, so moving a line in narration.json moves its picture.
 const starts: Scene[] = [
-  { id: 'S1-open', at: 0, el: () => <Shot what='Ramy glances down at a phone and says "faster"' /> },
+  // AI-generated driver shot (Seedance, Ramy's face and voice); the car screen carries the real hero render of
+  // replay-A-go, 55.6-60.7 s of log time, where "faster" is declined for looking away (same request as the next shot).
+  { id: 'opener', at: 0, third: 'Dramatization · the screen shows a real replay', el: () => <Shot src="opener.mp4" what="" /> },
   { id: 'declined', at: line(2) - 0.3, el: () => <Shot src="declined-away.png" what="" marks={[call(0.4, 3.2, VERDICT)]} /> },
   // Avatar clips (LatentSync on the narration) start exactly on their line, so the lips stay on the voice.
   { id: 'avatar-L03', at: line(3), third: 'Attention Gate · runs on QNX 8.0', el: () => <Shot src="avatar-L03.mp4" what="" /> },
@@ -62,7 +64,9 @@ const Demo: React.FC = () => (
       );
     })}
     <Captions />
-    {D.narration ? <Audio src={staticFile('voice/narration.wav')} /> : null}
+    {/* L01 is spoken in the opener scene ("Faster."), so the narrated L01 is muted. */}
+    <Audio src={staticFile('voice/faster.wav')} />
+    {D.narration ? <Audio src={staticFile('voice/narration.wav')} volume={(fr) => (fr < f(line(2)) - 3 ? 0 : 1)} /> : null}
   </AbsoluteFill>
 );
 

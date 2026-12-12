@@ -44,7 +44,7 @@ Cut order when over time: beat 6, then (d) in beat 5, then the blink shot in bea
 
 | # | Slot | Narration | On screen |
 |---|---|---|---|
-| L01 | 0:00.5-0:05 | You glance at your phone and say: faster. | S1 glance, "faster" |
+| L01 | 0:00.9 | (spoken in the opener scene: "Faster.") | Opener: AI-generated driver, real panel on the car screen |
 | L02 | 0:05-0:08 | Should the car listen? | DECLINED · looked down |
 | L03 | 0:08.5-0:15 | Attention Gate acts only if it can prove you were watching the road. | S1 forward, "faster" → ALLOWED |
 | L04 | 0:15-0:21 | The whole time you were asking, not just the moment it heard you. | window bar fills from voice onset |
@@ -83,6 +83,18 @@ re-voicing; L16 still holds (0 wrong allows in both settings).
    Mac render for close-ups.
 3. **Terminal captures:** `run_sealed.sh doors` before and after, `run_faults.sh`, `make judge`, `pidin` under
    load: all already saved in `evidence/` or re-run and saved as text, never typed by hand.
+
+## Opener (Dec 12, approved)
+
+A 5 s dramatization, labelled on screen: Ramy at the wheel looks at a phone and says "Faster."; the camera glides to the
+car's centre screen, which shows the **real** hero render of `evidence/replay-A-go` (55.6-60.7 s of log time), where
+that "faster" is declined for looking away; then a match cut to the same request full screen.
+- Start frame: Higgsfield Nano Banana Pro (face reference from the Black Box clip); video: Seedance 2.0, 5 s, with
+  "Faster." in Ramy's cloned voice (Cartesia) as the audio reference. Sources stay in `~/attention-gate-private/opener/`.
+- Screen insert: `tools/opener/track.py` finds the glass per frame (saturated dark navy, opened, most rectangular blob),
+  `comp.py` warps each panel frame onto it at 1080p, `debug.py` draws the tracked quad for checking. Needs
+  `opencv-python-headless` and `numpy` in a throwaway venv.
+- L01 is no longer narrated; `build-data.mjs` captions it as "Faster." and the edit mutes the narrated L01.
 
 ## Open decisions for Ramy
 
