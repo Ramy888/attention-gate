@@ -77,8 +77,10 @@ re-voicing; L16 still holds (0 wrong allows in both settings).
 2. **Hero frames:** done (`hero --video`): the run as the `--follow` Screen window would have drawn it, one frame
    per 1/fps of log time, straight into ffmpeg (nothing large on disk):
    `out/hero <run dir> --video 30 [--from s] [--to s] --label "…" | ffmpeg -f rawvideo -pix_fmt rgb24 -s 1280x800 -r 30 -i - -c:v libx264 -crf 18 -pix_fmt yuv420p hero.mp4`.
-   Renders at about real time on the Mac. Still to do: one real capture of the QNX Screen window so the video
-   shows it is QNX.
+   Renders at about real time on the Mac. QNX Screen capture: done Dec 12, 55 s of the UTM window (QNX desktop, then
+   `hero --follow` on Screen over a live demo-word replay of D), `~/attention-gate-private/footage/qnx-screen-live.mov`;
+   the bottom ~20 px of the hero window are cut by the VM display, so use it for "this runs on QNX" shots and the
+   Mac render for close-ups.
 3. **Terminal captures:** `run_sealed.sh doors` before and after, `run_faults.sh`, `make judge`, `pidin` under
    load: all already saved in `evidence/` or re-run and saved as text, never typed by hand.
 
