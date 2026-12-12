@@ -9,6 +9,8 @@ act on evidence it cannot prove is fresh.
 
 **Repo:** https://github.com/Ramy888/attention-gate
 
+**Codelab (Try it out link 2):** https://gitlab.com/RamyoZo/qnx8-secpol-codelab
+
 **Video (YouTube, public, 2:53):** https://youtu.be/xPnHD5uxpc4
 
 **Gallery images:** `docs/hero.png` (cover: the QNX Screen hero frame), `docs/diagram.png` (how the parts fit; source
@@ -108,6 +110,12 @@ robot "go", a pump start, a crane move.
 
 QNX 8.0, QNX SDP 8.0 (qcc), QNX resource managers, QNX message passing, QNX security policies (secpol), QNX Screen,
 C, Python, MediaPipe, Vosk, UTM / QEMU, Docker
+
+## Codelab
+
+What we learned sealing the chain with a QNX security policy is written up as a step-by-step codelab: one type per
+process, an intruder that tries every door, `secpolgenerate` in monitoring mode, and the `network/jailroot` socket trap.
+https://gitlab.com/RamyoZo/qnx8-secpol-codelab (also `docs/codelab-secpol.md`; linked in the Best Codelab field)
 
 ## Limits (also in the README)
 
