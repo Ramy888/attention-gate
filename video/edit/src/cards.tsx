@@ -2,6 +2,7 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { Card, F, In, NumberCard, ramp, STAGE, T, Terminal } from './kit';
+import { Lockup } from './logo';
 
 type Beats = { beats: number[] };
 
@@ -132,10 +133,10 @@ export const Close: React.FC<Beats> = ({ beats: [end = 150] }) => {
         <In at={4}>AI watches the driver.</In><In at={40}><span style={{ color: T.blue }}>A plain C rule on QNX decides.</span></In>
       </div>
       <div style={{ opacity: k, position: 'absolute' }}>
-        <div style={{ fontWeight: 700, fontSize: 96 }}>Attention Gate</div>
+        <Lockup size={200} draw={ramp(f, end, 30)} tagline={false} />
         <div style={{ fontSize: 40, color: T.muted, marginTop: 10 }}>QNX Global Hackathon · Automotive &amp; Mobility</div>
         <div style={{ fontSize: 34, marginTop: 50, color: T.blue }}>QNX 8.0 · resource manager · message passing · real-time priorities · security policy · Screen</div>
-        <div style={{ fontFamily: F.mono, fontSize: 34, marginTop: 40 }}>REPO_URL</div>
+        <div style={{ fontFamily: F.mono, fontSize: 34, marginTop: 40 }}>github.com/Ramy888/attention-gate</div>
       </div>
     </AbsoluteFill>
   );
