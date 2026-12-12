@@ -15,7 +15,7 @@ open a socket until we granted io-sock's `network/jailroot` ability.**
   sets it up (it needs your myQNX login). Building with `qcc` directly works the same way.
 - The example: `git clone https://github.com/Ramy888/attention-gate`. Every file named below is in that repo. The
   outputs shown below are excerpts from real runs, saved in `evidence/sealed/` (Dec 10) and
-  `evidence/codelab-check/` (Dec 12, a re-run of steps 4, 7 and 8 with `tests/qnx/codelab_check.sh`).
+  `docs/codelab-check-transcript.txt` (Dec 12, a re-run of steps 4, 7 and 8 with `tests/qnx/codelab_check.sh`).
 
 The policy is pushed at run time on the stock image: no custom boot image.
 
@@ -159,7 +159,7 @@ sudo secpolpush attention_gate.bin
 > **Tip: use `-m` while you iterate.** Per the QNX docs, a policy compiled without `-m` "is immutable and once
 > pushed, cannot be changed". We learned that the slow way: four reboots over the whole exercise. With `-m` the
 > policy is mutable. On Dec 12 we compiled two variants with `secpolcompile -m`, pushed one twice, then pushed the
-> other over it: all three pushes returned 0, with no reboot (`evidence/codelab-check/transcript.txt`). Use `-m`
+> other over it: all three pushes returned 0, with no reboot (`docs/codelab-check-transcript.txt`). Use `-m`
 > during development and drop it for the final image.
 
 ## 5. Start every process with its type
@@ -258,7 +258,7 @@ secpolcompile -m -o ag-nojail-m.bin ag-nojail.pol && sudo secpolpush ag-nojail-m
 sudo on -S ag-nojail-m.bin -T bridge_t -u 1000 ./bridge 5611
 ```
 
-Real output (Dec 12, `evidence/codelab-check/transcript.txt`): the Bridge's `socket()` + `bind()` fails before it
+Real output (Dec 12, `docs/codelab-check-transcript.txt`): the Bridge's `socket()` + `bind()` fails before it
 ever says `READY`:
 
 ```
@@ -372,6 +372,6 @@ type. Whether the `network/jailroot` grant from step 8 is still needed there, we
 - the `secpolcompile`, `secpolpush`, `secpolgenerate` and `on` utility pages.
 
 *Written Dec 2026 for the QNX Global Hackathon, from the Attention Gate project. Every output shown is from a real
-QNX 8.0 run: `evidence/sealed/` and `evidence/sealed-live/` (Dec 10), and `evidence/codelab-check/` (Dec 12, steps 4,
+QNX 8.0 run: `evidence/sealed/` and `evidence/sealed-live/` (Dec 10), and `docs/codelab-check-transcript.txt` (Dec 12, steps 4,
 7 and 8 re-run with `tests/qnx/codelab_check.sh`). Untested parts are marked where they appear: the minimum server
 grants in step 3, why io-sock checks `network/jailroot` here, and the production-image route.*
