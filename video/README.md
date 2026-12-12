@@ -84,7 +84,7 @@ re-run on session D changes them, only those two lines are re-voiced.
 
 ## Open decisions for Ramy
 
-- **Voice:** Cartesia (cancelled, may still work) in your cloned voice, ElevenLabs (your voice must be cloned
-  there first, paid), or captions only with music. Every paid run is asked first with the bill.
+- **Voice: decided Dec 12.** Cartesia, Ramy's cloned voice; full narration recorded and approved (160 s, 0 flagged lines),
+  kept in `~/attention-gate-private/narration/`. A re-voiced line is asked first with its character count.
 - **Face:** you on camera in the cold open and aha beats (S1), as agreed for the demo video only.
 - **Music:** a free track (YouTube Audio Library or Pixabay) unless you want a generated one.
