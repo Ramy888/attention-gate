@@ -84,6 +84,13 @@ re-voicing; L16 still holds (0 wrong allows in both settings).
 3. **Terminal captures:** `run_sealed.sh doors` before and after, `run_faults.sh`, `make judge`, `pidin` under
    load: all already saved in `evidence/` or re-run and saved as text, never typed by hand.
 
+## Published
+
+- **Dec 12:** https://youtu.be/ZCMvePzt8fE, unlisted, on the Per Second channel. 2:47, 1080p, -14 LUFS, opens and
+  ends on the logo. AI use disclosed ("Yes"); not made for kids; YouTube checks: no issues found. The end card names
+  `github.com/Ramy888/attention-gate`, which must exist before the video is shared. Final file:
+  `video/edit/out/attention-gate-demo.mp4` (not committed).
+
 ## Opener (Dec 12, approved)
 
 A 5 s dramatization, labelled on screen: Ramy at the wheel looks at a phone and says "Faster."; the camera glides to the
