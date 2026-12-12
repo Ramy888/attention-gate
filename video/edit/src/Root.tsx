@@ -56,7 +56,7 @@ if (scenes.some((s) => s.to <= s.from)) throw new Error('scene order broken: ' +
 const Demo: React.FC = () => (
   <AbsoluteFill style={{ background: T.bar }}>
     <Sequence name="logo" durationInFrames={INTRO + 10}><LogoIntro len={INTRO + 10} /></Sequence>
-    <Sequence name="question" from={INTRO} durationInFrames={QUESTION + 10}>
+    <Sequence name="question" from={INTRO} durationInFrames={QUESTION}>
       <CrossFade><Question /></CrossFade>
       <Audio src={staticFile('voice/question.wav')} />
     </Sequence>
