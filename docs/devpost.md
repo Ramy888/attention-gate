@@ -9,7 +9,7 @@ act on evidence it cannot prove is fresh.
 
 **Repo:** https://github.com/Ramy888/attention-gate
 
-**Video (YouTube, unlisted, 2:47):** https://youtu.be/ZCMvePzt8fE
+**Video (YouTube, unlisted, 2:53):** https://youtu.be/xPnHD5uxpc4
 
 **Gallery images:** `docs/hero.png` (cover: the QNX Screen hero frame), `docs/diagram.png` (how the parts fit; source
 `docs/diagram.html`).
